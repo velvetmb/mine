@@ -1,0 +1,2111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>MineField Quest</title>
+<style>
+  /* ── Reset & Base ── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #c0c0c0;
+    --window-bg: #c0c0c0;
+    --border-light: #fff;
+    --border-dark: #808080;
+    --cell-bg: #c0c0c0;
+    --cell-revealed: #d0d0d0;
+    --cell-border-light: #fff;
+    --cell-border-dark: #808080;
+    --header-bg: linear-gradient(90deg, #000080, #1084d0);
+    --header-text: #fff;
+    --counter-bg: #000;
+    --counter-color: #f00;
+    --status-color: #444;
+    --grid-border-light: #fff;
+    --grid-border-dark: #808080;
+    --mine-hit-bg: #f00;
+    --text-color: #222;
+    --settings-bg: #e8e8e8;
+    --guide-bg: #f5f5f5;
+    --guide-border: #ccc;
+    --link-color: #000080;
+    --accent: #000080;
+  }
+
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: var(--bg);
+    display: flex; flex-direction: column; align-items: center;
+    min-height: 100vh; padding: 20px;
+    user-select: none; -webkit-user-select: none;
+    color: var(--text-color);
+    transition: background 0.4s;
+    overflow-x: hidden;
+  }
+
+  /* ── Classic Window Frame ── */
+  .window {
+    background: var(--window-bg);
+    border: 3px solid; border-color: var(--border-light) var(--border-dark) var(--border-dark) var(--border-light);
+    padding: 6px;
+    display: inline-flex; flex-direction: column; align-items: center;
+    transition: background 0.4s, border-color 0.4s;
+    max-width: 100%;
+  }
+  .window-title {
+    background: var(--header-bg);
+    color: var(--header-text);
+    font-weight: 700; font-size: 14px;
+    padding: 3px 6px; margin-bottom: 4px;
+    display: flex; align-items: center; gap: 6px;
+    width: 100%;
+    transition: background 0.4s;
+  }
+
+  /* ── Inset Panel ── */
+  .inset {
+    border: 2px solid; border-color: var(--border-dark) var(--border-light) var(--border-light) var(--border-dark);
+    padding: 5px; background: var(--window-bg);
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.4s, border-color 0.4s;
+    width: 100%;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* ── Header Bar ── */
+  .header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 6px; padding: 4px 6px;
+    border: 2px solid; border-color: var(--border-dark) var(--border-light) var(--border-light) var(--border-dark);
+    background: var(--window-bg);
+    width: 100%;
+    transition: background 0.4s, border-color 0.4s;
+  }
+  .counter {
+    background: var(--counter-bg); color: var(--counter-color);
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 28px; font-weight: 700;
+    padding: 2px 6px; min-width: 58px; text-align: right;
+    border: 2px solid; border-color: var(--border-dark) var(--border-light) var(--border-light) var(--border-dark);
+    letter-spacing: 2px; line-height: 1;
+    transition: background 0.4s, color 0.4s, border-color 0.4s;
+  }
+
+  .counter-group {
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .counter-label {
+    font-size: 10px; font-weight: 600;
+    color: var(--status-color);
+    margin-top: 2px;
+    letter-spacing: 0.5px;
+  }
+
+  /* ── Face Button ── */
+  .face-btn {
+    width: 36px; height: 36px;
+    border: 2px solid; border-color: var(--border-light) var(--border-dark) var(--border-dark) var(--border-light);
+    background: var(--cell-bg); cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; line-height: 1;
+    transition: background 0.4s, border-color 0.4s;
+  }
+  .face-btn:active { border-color: var(--border-dark) var(--border-light) var(--border-light) var(--border-dark); }
+
+  /* ── Toolbar ── */
+  .toolbar {
+    display: flex; gap: 6px; margin-bottom: 6px; align-items: center;
+    flex-wrap: wrap; justify-content: center;
+    width: 100%;
+  }
+  .toolbar label { font-size: 13px; font-weight: 600; }
+  .toolbar select, .toolbar button {
+    font-size: 13px; padding: 3px 8px;
+    border: 2px solid; border-color: var(--border-light) var(--border-dark) var(--border-dark) var(--border-light);
+    background: var(--cell-bg); cursor: pointer;
+    transition: background 0.4s, border-color 0.4s;
+  }
+  .toolbar select:focus { outline: 1px dotted var(--text-color); }
+  .toolbar button:active { border-color: var(--border-dark) var(--border-light) var(--border-light) var(--border-dark); }
+  .toolbar button:disabled { color: var(--border-dark); cursor: default; }
+  .undo-btn { position: relative; }
+  .undo-badge {
+    position: absolute; top: -6px; right: -6px;
+    background: #d00; color: #fff; font-size: 10px; font-weight: 700;
+    width: 16px; height: 16px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* ── Grid viewport (zoom/pan container) ── */
+  .grid-viewport {
+    overflow: hidden;
+    touch-action: none;
+    position: relative;
+    cursor: grab;
+    width: 100%;
+  }
+  .grid-viewport.grabbing { cursor: grabbing; }
+  .grid-viewport-inner {
+    transform-origin: 0 0;
+    display: inline-block;
+    transition: none;
+  }
+
+  /* ── Grid ── */
+  .grid-wrap {
+    border: 3px solid; border-color: var(--grid-border-dark) var(--grid-border-light) var(--grid-border-light) var(--grid-border-dark);
+    display: inline-block; line-height: 0;
+    transition: border-color 0.4s;
+  }
+  .row { display: flex; }
+  .cell {
+    width: 28px; height: 28px;
+    border: 2px solid; border-color: var(--cell-border-light) var(--cell-border-dark) var(--cell-border-dark) var(--cell-border-light);
+    background: var(--cell-bg);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; font-weight: 700;
+    cursor: pointer; line-height: 1;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .cell.revealed {
+    border: 1px solid var(--border-dark);
+    background: var(--cell-revealed); cursor: default;
+  }
+  .cell.mine-hit { background: var(--mine-hit-bg) !important; }
+
+  /* Long-press visual feedback */
+  .cell.long-press-active {
+    box-shadow: inset 0 0 0 3px rgba(255, 0, 0, 0.5);
+  }
+
+  /* Number colours */
+  .n1 { color: #0000ff; } .n2 { color: #008000; }
+  .n3 { color: #ff0000; } .n4 { color: #000080; }
+  .n5 { color: #800000; } .n6 { color: #008080; }
+  .n7 { color: #000000; } .n8 { color: #808080; }
+
+  /* ── Status Bar ── */
+  .status-bar {
+    margin-top: 6px; font-size: 12px; color: var(--status-color);
+    text-align: center;
+    border: 2px solid; border-color: var(--border-dark) var(--border-light) var(--border-light) var(--border-dark);
+    padding: 3px 8px; width: 100%;
+    transition: color 0.4s, border-color 0.4s;
+  }
+
+  /* ── Mobile Controls Bar ── */
+  .mobile-controls {
+    display: none;
+    width: 100%;
+    margin-bottom: 6px;
+    gap: 6px;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .mobile-controls.visible { display: flex; }
+
+  .mode-toggle-btn {
+    font-size: 14px; font-weight: 700;
+    padding: 6px 16px;
+    border: 3px solid; border-color: var(--border-light) var(--border-dark) var(--border-dark) var(--border-light);
+    background: var(--cell-bg); cursor: pointer;
+    border-radius: 4px;
+    transition: background 0.2s, border-color 0.2s, transform 0.1s;
+    min-width: 100px;
+    text-align: center;
+  }
+  .mode-toggle-btn:active { transform: scale(0.96); }
+  .mode-toggle-btn.flag-mode {
+    background: #ffcc33;
+    border-color: #e6b800 #997a00 #997a00 #e6b800;
+    color: #663300;
+  }
+
+  .zoom-controls {
+    display: none;
+    gap: 4px;
+    align-items: center;
+  }
+  .zoom-controls.visible { display: flex; }
+  .zoom-btn {
+    width: 36px; height: 36px;
+    font-size: 18px; font-weight: 700;
+    border: 2px solid; border-color: var(--border-light) var(--border-dark) var(--border-dark) var(--border-light);
+    background: var(--cell-bg); cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 4px;
+  }
+  .zoom-btn:active { border-color: var(--border-dark) var(--border-light) var(--border-light) var(--border-dark); }
+  .zoom-label {
+    font-size: 12px; font-weight: 600;
+    min-width: 40px; text-align: center;
+  }
+
+  /* ── Touch hint toast ── */
+  .touch-hint {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: rgba(0,0,0,0.8); color: #fff;
+    padding: 8px 16px; border-radius: 20px;
+    font-size: 13px; font-weight: 500;
+    pointer-events: none; opacity: 0;
+    transition: opacity 0.3s;
+    z-index: 1000;
+    white-space: nowrap;
+  }
+  .touch-hint.show { opacity: 1; }
+
+  /* ── Settings Panel ── */
+  .settings-toggle {
+    font-size: 13px; padding: 3px 10px; cursor: pointer;
+    border: 2px solid; border-color: var(--border-light) var(--border-dark) var(--border-dark) var(--border-light);
+    background: var(--cell-bg);
+    transition: background 0.4s, border-color 0.4s;
+  }
+  .settings-toggle:active { border-color: var(--border-dark) var(--border-light) var(--border-light) var(--border-dark); }
+
+  .settings-panel {
+    display: none; width: 100%;
+    background: var(--settings-bg);
+    border: 2px solid; border-color: var(--border-dark) var(--border-light) var(--border-light) var(--border-dark);
+    padding: 12px; margin-bottom: 6px;
+    transition: background 0.4s, border-color 0.4s;
+  }
+  .settings-panel.open { display: block; }
+  .settings-panel h3 {
+    font-size: 14px; margin-bottom: 10px; color: var(--accent);
+    border-bottom: 1px solid var(--border-dark); padding-bottom: 4px;
+  }
+  .settings-row {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 8px; flex-wrap: wrap;
+  }
+  .settings-row label { font-size: 13px; font-weight: 600; min-width: 90px; }
+  .settings-row select {
+    font-size: 13px; padding: 3px 8px;
+    border: 2px solid; border-color: var(--border-light) var(--border-dark) var(--border-dark) var(--border-light);
+    background: var(--cell-bg); cursor: pointer;
+  }
+
+  /* ── Theme Swatches ── */
+  .theme-options { display: flex; gap: 8px; flex-wrap: wrap; }
+  .theme-swatch {
+    width: 60px; height: 40px; border-radius: 6px; cursor: pointer;
+    border: 3px solid transparent; position: relative;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: 9px; font-weight: 700; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+    transition: border-color 0.2s, transform 0.15s;
+  }
+  .theme-swatch:hover { transform: scale(1.08); }
+  .theme-swatch.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+  .swatch-classic { background: linear-gradient(135deg, #c0c0c0, #a0a0a0); }
+  .swatch-zen { background: linear-gradient(135deg, #c4a265, #8b6914); }
+  .swatch-sky { background: linear-gradient(135deg, #87ceeb, #4a90d9); }
+  .swatch-grass { background: linear-gradient(135deg, #90d47a, #4a8c3f); }
+
+  /* ── Preview row ── */
+  .preview-row {
+    display: flex; align-items: center; gap: 8px; margin-top: 6px;
+    font-size: 12px; color: var(--status-color);
+  }
+  .preview-item { font-size: 18px; }
+
+  /* ── Guide Section ── */
+  .guide-toggle {
+    margin-top: 12px; font-size: 13px; padding: 4px 14px; cursor: pointer;
+    border: 2px solid; border-color: var(--border-light) var(--border-dark) var(--border-dark) var(--border-light);
+    background: var(--cell-bg);
+    transition: background 0.4s, border-color 0.4s;
+  }
+  .guide-toggle:active { border-color: var(--border-dark) var(--border-light) var(--border-light) var(--border-dark); }
+
+  .guide-section {
+    display: none; max-width: 700px; width: 100%; margin-top: 12px;
+    background: var(--guide-bg);
+    border: 2px solid var(--guide-border);
+    padding: 18px 22px; text-align: left;
+    line-height: 1.65; font-size: 14px;
+    user-select: text; -webkit-user-select: text;
+    transition: background 0.4s, border-color 0.4s;
+  }
+  .guide-section.open { display: block; }
+  .guide-section h2 {
+    font-size: 18px; margin-bottom: 12px; color: var(--accent);
+    border-bottom: 2px solid var(--accent); padding-bottom: 4px;
+  }
+  .guide-section h3 { font-size: 15px; margin: 14px 0 6px; color: var(--accent); }
+  .guide-section p { margin-bottom: 10px; }
+  .guide-section ul { margin: 0 0 10px 20px; }
+  .guide-section li { margin-bottom: 4px; }
+  .guide-section .key {
+    display: inline-block; background: var(--cell-bg); border: 1px solid var(--border-dark);
+    padding: 1px 6px; border-radius: 3px; font-family: monospace; font-size: 12px;
+  }
+  .guide-section .num-demo { font-weight: 700; }
+  .guide-section .num-demo.d1 { color: #0000ff; }
+  .guide-section .num-demo.d2 { color: #008000; }
+  .guide-section .num-demo.d3 { color: #ff0000; }
+  .guide-section .num-demo.d4 { color: #000080; }
+  .guide-section table { border-collapse: collapse; margin: 8px 0 12px; width: 100%; }
+  .guide-section th, .guide-section td {
+    border: 1px solid var(--border-dark); padding: 6px 10px; text-align: left; font-size: 13px;
+  }
+  .guide-section th { background: var(--cell-bg); font-weight: 700; }
+
+  /* ── Responsive ── */
+  @media (max-width: 600px) {
+    body { padding: 8px; }
+    .counter { font-size: 22px; min-width: 48px; }
+    .guide-section { padding: 12px 14px; font-size: 13px; }
+    .toolbar { gap: 4px; }
+    .toolbar select, .toolbar button { font-size: 12px; padding: 2px 6px; }
+  }
+
+  /* ═══════════════════════════════════════
+     THEME OVERRIDES
+     ═══════════════════════════════════════ */
+
+  /* ── Zen Oak ── */
+  body.theme-zen {
+    --bg: #d2b48c;
+    --window-bg: #c4a265;
+    --border-light: #dcc89e;
+    --border-dark: #8b6914;
+    --cell-bg: #c4a265;
+    --cell-revealed: #e6d5a8;
+    --cell-border-light: #dcc89e;
+    --cell-border-dark: #8b6914;
+    --header-bg: linear-gradient(90deg, #5c3d1a, #8b6914);
+    --header-text: #ffefd5;
+    --counter-bg: #3b2206;
+    --counter-color: #ffcc66;
+    --status-color: #5c3d1a;
+    --grid-border-light: #dcc89e;
+    --grid-border-dark: #8b6914;
+    --mine-hit-bg: #cc4422;
+    --text-color: #3b2206;
+    --settings-bg: #dcc89e;
+    --guide-bg: #f0e0c0;
+    --guide-border: #b8943c;
+    --link-color: #5c3d1a;
+    --accent: #5c3d1a;
+  }
+  body.theme-zen .n1 { color: #2e5c8a; } body.theme-zen .n2 { color: #2e7d32; }
+  body.theme-zen .n3 { color: #c62828; } body.theme-zen .n4 { color: #4a148c; }
+  body.theme-zen .n5 { color: #8b0000; } body.theme-zen .n6 { color: #00695c; }
+
+  /* ── Sky Blue ── */
+  body.theme-sky {
+    --bg: #b0d4f1;
+    --window-bg: #87ceeb;
+    --border-light: #c5e4f7;
+    --border-dark: #4a7fa5;
+    --cell-bg: #87ceeb;
+    --cell-revealed: #d0eaf8;
+    --cell-border-light: #c5e4f7;
+    --cell-border-dark: #4a7fa5;
+    --header-bg: linear-gradient(90deg, #1565c0, #42a5f5);
+    --header-text: #fff;
+    --counter-bg: #0d2137;
+    --counter-color: #64b5f6;
+    --status-color: #2c5f8a;
+    --grid-border-light: #c5e4f7;
+    --grid-border-dark: #4a7fa5;
+    --mine-hit-bg: #ef5350;
+    --text-color: #1a3a5c;
+    --settings-bg: #c5e4f7;
+    --guide-bg: #e3f2fd;
+    --guide-border: #90caf9;
+    --link-color: #1565c0;
+    --accent: #1565c0;
+  }
+  body.theme-sky .n1 { color: #0d47a1; } body.theme-sky .n2 { color: #2e7d32; }
+  body.theme-sky .n3 { color: #c62828; } body.theme-sky .n4 { color: #283593; }
+  body.theme-sky .n5 { color: #8b0000; } body.theme-sky .n6 { color: #00838f; }
+
+  /* ── Light Green Grass ── */
+  body.theme-grass {
+    --bg: #a8d5a2;
+    --window-bg: #81c784;
+    --border-light: #c8e6c9;
+    --border-dark: #4a8c3f;
+    --cell-bg: #81c784;
+    --cell-revealed: #c8e6c9;
+    --cell-border-light: #c8e6c9;
+    --cell-border-dark: #4a8c3f;
+    --header-bg: linear-gradient(90deg, #2e7d32, #66bb6a);
+    --header-text: #fff;
+    --counter-bg: #1b3a1b;
+    --counter-color: #76ff03;
+    --status-color: #33691e;
+    --grid-border-light: #c8e6c9;
+    --grid-border-dark: #4a8c3f;
+    --mine-hit-bg: #e53935;
+    --text-color: #1b3a1b;
+    --settings-bg: #c8e6c9;
+    --guide-bg: #e8f5e9;
+    --guide-border: #a5d6a7;
+    --link-color: #2e7d32;
+    --accent: #2e7d32;
+  }
+  body.theme-grass .n1 { color: #1565c0; } body.theme-grass .n2 { color: #1b5e20; }
+  body.theme-grass .n3 { color: #b71c1c; } body.theme-grass .n4 { color: #311b92; }
+  body.theme-grass .n5 { color: #880e4f; } body.theme-grass .n6 { color: #006064; }
+
+  /* ── Sound Controls ── */
+  .sound-toggle {
+    font-size: 16px; padding: 3px 8px; cursor: pointer;
+    border: 2px solid; border-color: var(--border-light) var(--border-dark) var(--border-dark) var(--border-light);
+    background: var(--cell-bg);
+    transition: background 0.4s, border-color 0.4s;
+    line-height: 1;
+  }
+  .sound-toggle:active { border-color: var(--border-dark) var(--border-light) var(--border-light) var(--border-dark); }
+  .sound-toggle.muted { opacity: 0.5; }
+
+  .volume-row {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 8px; flex-wrap: wrap;
+  }
+  .volume-row label { font-size: 13px; font-weight: 600; min-width: 90px; }
+  .volume-slider {
+    -webkit-appearance: none; appearance: none;
+    width: 140px; height: 6px;
+    background: var(--border-dark); border-radius: 3px;
+    outline: none; cursor: pointer;
+  }
+  .volume-slider::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 16px; height: 16px;
+    background: var(--accent); border-radius: 50%;
+    cursor: pointer; border: 2px solid var(--border-light);
+  }
+  .volume-slider::-moz-range-thumb {
+    width: 16px; height: 16px;
+    background: var(--accent); border-radius: 50%;
+    cursor: pointer; border: 2px solid var(--border-light);
+  }
+  .volume-value {
+    font-size: 12px; font-weight: 600; min-width: 30px;
+  }
+
+  /* ── Flag mode theme-aware ── */
+  body.theme-zen .mode-toggle-btn.flag-mode { background: #d4a843; border-color: #b8943c #7a5f1a #7a5f1a #b8943c; color: #3b2206; }
+  body.theme-sky .mode-toggle-btn.flag-mode { background: #64b5f6; border-color: #42a5f5 #1565c0 #1565c0 #42a5f5; color: #0d2137; }
+  body.theme-grass .mode-toggle-btn.flag-mode { background: #a5d6a7; border-color: #81c784 #4a8c3f #4a8c3f #81c784; color: #1b3a1b; }
+
+  /* ── Language buttons ── */
+  .lang-options { display: flex; gap: 6px; flex-wrap: wrap; }
+  .lang-btn {
+    padding: 5px 14px; font-size: 12px; font-weight: 600;
+    border: 2px solid; border-color: var(--border-light) var(--border-dark) var(--border-dark) var(--border-light);
+    background: var(--cell-bg); cursor: pointer; border-radius: 3px;
+    transition: background 0.2s;
+  }
+  .lang-btn:hover { opacity: 0.85; }
+  .lang-btn.active {
+    background: var(--accent); color: #fff;
+    border-color: var(--border-dark) var(--border-light) var(--border-light) var(--border-dark);
+  }
+</style>
+</head>
+<body>
+
+<div class="window" id="app">
+  <div class="window-title">
+    <span id="titleIcon">&#x1F4A3;</span> <span id="titleText">MineField Quest</span>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <label for="difficulty">Difficulty:</label>
+    <select id="difficulty">
+      <option value="beginner">Beginner (9&times;9, 10 mines)</option>
+      <option value="intermediate" selected>Intermediate (16&times;16, 40 mines)</option>
+      <option value="expert">Expert (30&times;16, 99 mines)</option>
+    </select>
+    <button id="undoBtn" class="undo-btn" disabled>
+      &#x21A9; Undo
+      <span class="undo-badge" id="undoBadge" style="display:none">1</span>
+    </button>
+    <button class="settings-toggle" id="settingsToggle">&#x2699; Settings</button>
+    <button class="sound-toggle" id="soundToggle" title="Sound on (click to mute)">&#x1F50A;</button>
+  </div>
+
+  <!-- Mobile Controls -->
+  <div class="mobile-controls" id="mobileControls">
+    <button class="mode-toggle-btn" id="modeToggle">&#x1F6E0;&#xFE0F; Dig Mode</button>
+    <div class="zoom-controls" id="zoomControls">
+      <button class="zoom-btn" id="zoomOut" title="Zoom out">&#x2212;</button>
+      <span class="zoom-label" id="zoomLabel">100%</span>
+      <button class="zoom-btn" id="zoomIn" title="Zoom in">+</button>
+      <button class="zoom-btn" id="zoomFit" title="Fit to screen">&#x2922;</button>
+    </div>
+  </div>
+
+  <!-- Settings Panel -->
+  <div class="settings-panel" id="settingsPanel">
+    <h3>&#x2699; Settings</h3>
+
+    <div class="settings-row">
+      <label>Theme:</label>
+      <div class="theme-options">
+        <div class="theme-swatch swatch-classic active" data-theme="classic" title="Classic Original">Classic</div>
+        <div class="theme-swatch swatch-zen" data-theme="zen" title="Zen Oak Wood">Zen Oak</div>
+        <div class="theme-swatch swatch-sky" data-theme="sky" title="Sky Blue">Sky Blue</div>
+        <div class="theme-swatch swatch-grass" data-theme="grass" title="Light Green Grass">Grass</div>
+      </div>
+    </div>
+
+    <div class="settings-row">
+      <label for="bombStyle">Bomb style:</label>
+      <select id="bombStyle">
+        <option value="bomb">&#x1F4A3; Classic Bomb</option>
+        <option value="skull">&#x1F480; Skull</option>
+        <option value="fire">&#x1F525; Fire</option>
+        <option value="spider">&#x1F577;&#xFE0F; Spider</option>
+        <option value="ghost">&#x1F47B; Ghost</option>
+        <option value="mushroom">&#x1F344; Mushroom</option>
+        <option value="cactus">&#x1F335; Cactus</option>
+        <option value="volcano">&#x1F30B; Volcano</option>
+      </select>
+    </div>
+
+    <div class="settings-row">
+      <label for="flagStyle">Flag style:</label>
+      <select id="flagStyle">
+        <option value="flag">&#x1F6A9; Red Flag</option>
+        <option value="pin">&#x1F4CC; Pin</option>
+        <option value="warning">&#x26A0;&#xFE0F; Warning</option>
+        <option value="eye">&#x1F441;&#xFE0F; Eye</option>
+        <option value="star">&#x2B50; Star</option>
+        <option value="shield">&#x1F6E1;&#xFE0F; Shield</option>
+      </select>
+    </div>
+
+    <div class="volume-row">
+      <label for="volumeSlider">Volume:</label>
+      <input type="range" class="volume-slider" id="volumeSlider" min="0" max="100" value="60">
+      <span class="volume-value" id="volumeValue">60%</span>
+    </div>
+
+    <div class="settings-row lang-row">
+      <label>Language:</label>
+      <div class="lang-options">
+        <button class="lang-btn active" data-lang="en">English</button>
+        <button class="lang-btn" data-lang="vi">Tiếng Việt</button>
+      </div>
+    </div>
+
+    <div class="preview-row">
+      <span id="previewLabel">Preview:</span>
+      <span class="preview-item" id="prevBomb">&#x1F4A3;</span>
+      <span class="preview-item" id="prevFlag">&#x1F6A9;</span>
+      <span class="preview-item" id="prevFaceNormal">&#x1F642;</span>
+      <span class="preview-item" id="prevFaceWin">&#x1F60E;</span>
+      <span class="preview-item" id="prevFaceLose">&#x1F635;</span>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <div class="header">
+    <div class="counter-group">
+      <div class="counter" id="mineCounter">000</div>
+      <div class="counter-label" id="mineLabel">&#x1F4A3; Mines</div>
+    </div>
+    <button class="face-btn" id="faceBtn">&#x1F642;</button>
+    <div class="counter-group">
+      <div class="counter" id="timer">000</div>
+      <div class="counter-label" id="timerLabel">&#x23F1; Time</div>
+    </div>
+  </div>
+
+  <!-- Grid with zoom/pan viewport -->
+  <div class="inset">
+    <div class="grid-viewport" id="gridViewport">
+      <div class="grid-viewport-inner" id="gridInner">
+        <div class="grid-wrap" id="grid" oncontextmenu="return false"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Status Bar -->
+  <div class="status-bar" id="statusBar">Left-click to reveal &middot; Right-click to flag &middot; You have 1 undo per game</div>
+</div>
+
+<!-- How to Play button -->
+<button class="guide-toggle" id="guideToggle">&#x1F4D6; How to Play</button>
+
+<!-- Guide Section -->
+<div class="guide-section" id="guideSection">
+  <h2>&#x1F4D6; How to Play Minesweeper</h2>
+  <h3>Objective</h3>
+  <p>The goal is to <strong>reveal all safe cells</strong> on the board without clicking on a mine. The board is a grid of hidden cells; some contain mines, and the rest are safe. Use logic and the numbered clues to figure out where the mines are hiding.</p>
+  <h3>Basic Controls</h3>
+  <table>
+    <tr><th>Action</th><th>Desktop</th><th>Mobile</th><th>What it does</th></tr>
+    <tr><td>Reveal a cell</td><td><strong>Left-click</strong></td><td><strong>Tap</strong> (Dig mode)</td><td>Uncovers the cell. If it's a mine, you lose. If it's safe, it shows a number (or opens a blank area).</td></tr>
+    <tr><td>Place a flag</td><td><strong>Right-click</strong></td><td><strong>Long-press</strong> or <strong>Tap</strong> (Flag mode)</td><td>Marks a hidden cell you suspect is a mine. Flagged cells can't be accidentally revealed.</td></tr>
+    <tr><td>Remove a flag</td><td><strong>Right-click</strong> again</td><td><strong>Tap the flag</strong></td><td>Removes the flag so you can reveal or re-flag the cell.</td></tr>
+    <tr><td>Chord (auto-reveal)</td><td><strong>Left-click</strong> a number</td><td><strong>Tap</strong> a number</td><td>If the correct number of adjacent flags are placed, it auto-reveals the remaining neighbours.</td></tr>
+    <tr><td>New game</td><td colspan="2">Click/tap the <strong>face button</strong></td><td>Resets the board and starts a fresh game.</td></tr>
+    <tr><td>Undo</td><td colspan="2">Click/tap <strong>&#x21A9; Undo</strong></td><td>Reverts your last reveal action. You get <strong>one undo per game</strong>.</td></tr>
+  </table>
+  <h3>Mobile Controls</h3>
+  <p>On touch devices, additional controls appear automatically:</p>
+  <ul>
+    <li><strong>Dig/Flag Mode Toggle</strong> &mdash; Switch between Dig mode (tap to reveal) and Flag mode (tap to place/remove flags). The button turns yellow in Flag mode.</li>
+    <li><strong>Long-press</strong> &mdash; In Dig mode, press and hold a cell for 0.4 seconds to place a flag without switching modes. A red glow appears to confirm.</li>
+    <li><strong>Pinch to Zoom</strong> &mdash; Use two fingers to zoom in/out on the board for larger grids.</li>
+    <li><strong>Drag to Pan</strong> &mdash; When zoomed in, drag with one finger to move around the board.</li>
+    <li><strong>Zoom Buttons</strong> &mdash; Use +, &minus;, and fit-to-screen buttons for precise zoom control.</li>
+  </ul>
+  <h3>Understanding the Numbers</h3>
+  <p>When you reveal a safe cell, it shows a <strong>number from 1 to 8</strong>. This number tells you exactly how many mines are hidden in the <strong>8 cells immediately surrounding</strong> it (horizontally, vertically, and diagonally).</p>
+  <ul>
+    <li><span class="num-demo d1">1</span> &mdash; Exactly 1 mine is adjacent</li>
+    <li><span class="num-demo d2">2</span> &mdash; Exactly 2 mines are adjacent</li>
+    <li><span class="num-demo d3">3</span> &mdash; Exactly 3 mines are adjacent</li>
+    <li><span class="num-demo d4">4</span> &mdash; Exactly 4 mines are adjacent (and so on up to 8)</li>
+    <li><strong>Blank cell</strong> &mdash; No adjacent mines at all. When you click a blank cell, all connected blank cells and their numbered borders are automatically revealed.</li>
+  </ul>
+  <h3>The Face Button</h3>
+  <p>The face in the centre of the header reflects the game state:</p>
+  <ul>
+    <li>&#x1F642; <strong>Normal</strong> &mdash; Game in progress</li>
+    <li>&#x1F62E; <strong>Suspense</strong> &mdash; While you're holding down the mouse button</li>
+    <li>&#x1F60E; <strong>Cool</strong> &mdash; You won!</li>
+    <li>&#x1F635; <strong>Dizzy</strong> &mdash; You hit a mine and lost</li>
+  </ul>
+  <p>Click the face at any time to start a new game.</p>
+  <h3>Difficulty Levels</h3>
+  <table>
+    <tr><th>Level</th><th>Grid Size</th><th>Mines</th><th>Mine Density</th></tr>
+    <tr><td>Beginner</td><td>9 &times; 9</td><td>10</td><td>~12%</td></tr>
+    <tr><td>Intermediate</td><td>16 &times; 16</td><td>40</td><td>~16%</td></tr>
+    <tr><td>Expert</td><td>30 &times; 16</td><td>99</td><td>~21%</td></tr>
+  </table>
+  <h3>Strategy Tips</h3>
+  <ul>
+    <li><strong>Start from the corners or edges</strong> &mdash; they have fewer neighbours, making deductions easier.</li>
+    <li><strong>Use flags wisely</strong> &mdash; flag cells you're certain about, then use chord-clicking to speed up play.</li>
+    <li><strong>Look for patterns</strong> &mdash; a "1" next to a single unrevealed cell means that cell is definitely a mine.</li>
+    <li><strong>The 1-2-1 pattern</strong> &mdash; along an edge, a 1-2-1 sequence often means the mines are under the two "1" cells.</li>
+    <li><strong>Save your undo</strong> &mdash; don't waste it early. Keep it for a 50/50 guess situation late in the game.</li>
+    <li><strong>Use the mine counter</strong> &mdash; the left display shows remaining mines (total minus flags placed). When it reaches 0, all mines should be flagged.</li>
+    <li><strong>First click is always safe</strong> &mdash; mines are placed after your first click, so you'll never lose on the first move.</li>
+  </ul>
+  <h3>Winning &amp; Losing</h3>
+  <p><strong>You win</strong> when every non-mine cell has been revealed. The remaining mines are automatically flagged, and the face turns cool &#x1F60E;. <strong>You lose</strong> if you reveal a cell containing a mine &mdash; the mine you hit is highlighted in red, all other mines are shown, and any incorrectly placed flags are marked with &#x274C;.</p>
+</div>
+
+<!-- Touch hint toast -->
+<div class="touch-hint" id="touchHint"></div>
+
+<script>
+/* ================================================================
+   MINESWEEPER  –  Single-file, self-hostable, classic style
+   With themes, mobile support, zoom/pan, touch controls, undo,
+   and sound effects (Web Audio API)
+   ================================================================ */
+(() => {
+  "use strict";
+
+  // ── Difficulty presets ──
+  const PRESETS = {
+    beginner:     { cols: 9,  rows: 9,  mines: 10 },
+    intermediate: { cols: 16, rows: 16, mines: 40 },
+    expert:       { cols: 30, rows: 16, mines: 99 },
+  };
+
+  // ── Emoji maps ──
+  const BOMB_MAP = {
+    bomb: "\u{1F4A3}", skull: "\u{1F480}", fire: "\u{1F525}",
+    spider: "\u{1F577}\uFE0F", ghost: "\u{1F47B}", mushroom: "\u{1F344}",
+    cactus: "\u{1F335}", volcano: "\u{1F30B}",
+  };
+  const FLAG_MAP = {
+    flag: "\u{1F6A9}", pin: "\u{1F4CC}", warning: "\u26A0\uFE0F",
+    eye: "\u{1F441}\uFE0F", star: "\u2B50", shield: "\u{1F6E1}\uFE0F",
+  };
+  const FACE_SETS = {
+    classic: { normal: "\u{1F642}", suspense: "\u{1F62E}", win: "\u{1F60E}", lose: "\u{1F635}" },
+    zen:     { normal: "\u{1F9D8}", suspense: "\u{1F914}", win: "\u{1F338}", lose: "\u{1F343}" },
+    sky:     { normal: "\u{26C5}",  suspense: "\u{1F4A8}", win: "\u{1F308}", lose: "\u{26C8}\uFE0F" },
+    grass:   { normal: "\u{1F33F}", suspense: "\u{1F43B}", win: "\u{1F33B}", lose: "\u{1F342}" },
+  };
+  const TITLE_ICONS = {
+    classic: "\u{1F4A3}", zen: "\u{1F3AF}", sky: "\u{2601}\uFE0F", grass: "\u{1F331}",
+  };
+
+  // ════════════════════════════════════════
+  //  INTERNATIONALIZATION (i18n)
+  // ════════════════════════════════════════
+
+  let currentLang = 'en';
+
+  const LANG = {
+    en: {
+      title: 'MineField Quest',
+      difficulty: 'Difficulty:',
+      beginner: 'Beginner (9\u00d79, 10 mines)',
+      intermediate: 'Intermediate (16\u00d716, 40 mines)',
+      expert: 'Expert (30\u00d716, 99 mines)',
+      undo: '\u21A9 Undo',
+      settings: '\u2699 Settings',
+      closeSettings: '\u2699 Close Settings',
+      theme: 'Theme:',
+      bombStyle: 'Bomb style:',
+      flagStyle: 'Flag style:',
+      volume: 'Volume:',
+      language: 'Language:',
+      preview: 'Preview:',
+      howToPlay: '\u{1F4D6} How to Play',
+      closeGuide: '\u{1F4D6} Close Guide',
+      digMode: '\u{1F6E0}\uFE0F Dig Mode',
+      flagMode: ' Flag Mode',
+      statusDefault: 'Left-click to reveal \u00b7 Right-click to flag \u00b7 You have 1 undo per game',
+      statusMobile: '{mode} mode \u00b7 Long-press to flag \u00b7 Pinch to zoom \u00b7 1 undo',
+      statusLose: 'Game over! Click the face to play again.',
+      statusWin: 'You won in {s} seconds! Click the face to play again.',
+      statusUndo: 'Undo used! No more undos this game.',
+      toastHint: 'Tap to dig \u00b7 Long-press to flag \u00b7 Pinch to zoom',
+      minesLabel: '\u{1F4A3} Mines',
+      timeLabel: '\u23F1 Time',
+      soundOn: 'Sound on (click to mute)',
+      soundOff: 'Sound off (click to unmute)',
+      // Bomb options
+      bombClassic: '\u{1F4A3} Classic Bomb', bombSkull: '\u{1F480} Skull',
+      bombFire: '\u{1F525} Fire', bombSpider: '\u{1F577}\uFE0F Spider',
+      bombGhost: '\u{1F47B} Ghost', bombMushroom: '\u{1F344} Mushroom',
+      bombCactus: '\u{1F335} Cactus', bombVolcano: '\u{1F30B} Volcano',
+      // Flag options
+      flagRed: '\u{1F6A9} Red Flag', flagPin: '\u{1F4CC} Pin',
+      flagWarning: '\u26A0\uFE0F Warning', flagEye: '\u{1F441}\uFE0F Eye',
+      flagStar: '\u2B50 Star', flagShield: '\u{1F6E1}\uFE0F Shield',
+      // Theme names
+      thClassic: 'Classic', thZen: 'Zen Oak', thSky: 'Sky Blue', thGrass: 'Grass',
+      // Guide
+      guideTitle: '\u{1F4D6} How to Play MineField Quest',
+      guideObjective: 'Objective',
+      guideObjectiveText: 'The goal is to <strong>reveal all safe cells</strong> on the board without clicking on a mine. The board is a grid of hidden cells; some contain mines, and the rest are safe. Use logic and the numbered clues to figure out where the mines are hiding.',
+      guideControls: 'Basic Controls',
+      guideAction: 'Action', guideDesktop: 'Desktop', guideMobile: 'Mobile', guideWhat: 'What it does',
+      guideReveal: 'Reveal a cell', guideRevealD: '<strong>Left-click</strong>', guideRevealM: '<strong>Tap</strong> (Dig mode)', guideRevealW: 'Uncovers the cell. If it\'s a mine, you lose. If it\'s safe, it shows a number (or opens a blank area).',
+      guideFlag: 'Place a flag', guideFlagD: '<strong>Right-click</strong>', guideFlagM: '<strong>Long-press</strong> or <strong>Tap</strong> (Flag mode)', guideFlagW: 'Marks a hidden cell you suspect is a mine. Flagged cells can\'t be accidentally revealed.',
+      guideUnflag: 'Remove a flag', guideUnflagD: '<strong>Right-click</strong> again', guideUnflagM: '<strong>Tap the flag</strong>', guideUnflagW: 'Removes the flag so you can reveal or re-flag the cell.',
+      guideChord: 'Chord (auto-reveal)', guideChordD: '<strong>Left-click</strong> a number', guideChordM: '<strong>Tap</strong> a number', guideChordW: 'If the correct number of adjacent flags are placed, it auto-reveals the remaining neighbours.',
+      guideNewGame: 'New game', guideNewGameDM: 'Click/tap the <strong>face button</strong>', guideNewGameW: 'Resets the board and starts a fresh game.',
+      guideUndoRow: 'Undo', guideUndoDM: 'Click/tap <strong>\u21A9 Undo</strong>', guideUndoW: 'Reverts your last reveal action. You get <strong>one undo per game</strong>.',
+      guideMobileTitle: 'Mobile Controls',
+      guideMobileIntro: 'On touch devices, additional controls appear automatically:',
+      guideMobile1: '<strong>Dig/Flag Mode Toggle</strong> \u2014 Switch between Dig mode (tap to reveal) and Flag mode (tap to place/remove flags). The button turns yellow in Flag mode.',
+      guideMobile2: '<strong>Long-press</strong> \u2014 In Dig mode, press and hold a cell for 0.4 seconds to place a flag without switching modes. A red glow appears to confirm.',
+      guideMobile3: '<strong>Pinch to Zoom</strong> \u2014 Use two fingers to zoom in/out on the board for larger grids.',
+      guideMobile4: '<strong>Drag to Pan</strong> \u2014 When zoomed in, drag with one finger to move around the board.',
+      guideMobile5: '<strong>Zoom Buttons</strong> \u2014 Use +, \u2212, and fit-to-screen buttons for precise zoom control.',
+      guideNumbers: 'Understanding the Numbers',
+      guideNumbersText: 'When you reveal a safe cell, it shows a <strong>number from 1 to 8</strong>. This number tells you exactly how many mines are hidden in the <strong>8 cells immediately surrounding</strong> it (horizontally, vertically, and diagonally).',
+      guideN1: '\u2014 Exactly 1 mine is adjacent', guideN2: '\u2014 Exactly 2 mines are adjacent',
+      guideN3: '\u2014 Exactly 3 mines are adjacent', guideN4: '\u2014 Exactly 4 mines are adjacent (and so on up to 8)',
+      guideBlank: '<strong>Blank cell</strong> \u2014 No adjacent mines at all. When you click a blank cell, all connected blank cells and their numbered borders are automatically revealed.',
+      guideFaceTitle: 'The Face Button',
+      guideFaceText: 'The face in the centre of the header reflects the game state:',
+      guideFaceNormal: '\u{1F642} <strong>Normal</strong> \u2014 Game in progress',
+      guideFaceSuspense: '\u{1F62E} <strong>Suspense</strong> \u2014 While you\'re holding down the mouse button',
+      guideFaceWin: '\u{1F60E} <strong>Cool</strong> \u2014 You won!',
+      guideFaceLose: '\u{1F635} <strong>Dizzy</strong> \u2014 You hit a mine and lost',
+      guideFaceReset: 'Click the face at any time to start a new game.',
+      guideDifficulty: 'Difficulty Levels',
+      guideLevel: 'Level', guideGrid: 'Grid Size', guideMines: 'Mines', guideDensity: 'Mine Density',
+      guideTips: 'Strategy Tips',
+      guideTip1: '<strong>Start from the corners or edges</strong> \u2014 they have fewer neighbours, making deductions easier.',
+      guideTip2: '<strong>Use flags wisely</strong> \u2014 flag cells you\'re certain about, then use chord-clicking to speed up play.',
+      guideTip3: '<strong>Look for patterns</strong> \u2014 a \"1\" next to a single unrevealed cell means that cell is definitely a mine.',
+      guideTip4: '<strong>The 1-2-1 pattern</strong> \u2014 along an edge, a 1-2-1 sequence often means the mines are under the two \"1\" cells.',
+      guideTip5: '<strong>Save your undo</strong> \u2014 don\'t waste it early. Keep it for a 50/50 guess situation late in the game.',
+      guideTip6: '<strong>Use the mine counter</strong> \u2014 the left display shows remaining mines (total minus flags placed). When it reaches 0, all mines should be flagged.',
+      guideTip7: '<strong>First click is always safe</strong> \u2014 mines are placed after your first click, so you\'ll never lose on the first move.',
+      guideWinLose: 'Winning & Losing',
+      guideWinLoseText: '<strong>You win</strong> when every non-mine cell has been revealed. The remaining mines are automatically flagged, and the face turns cool \u{1F60E}. <strong>You lose</strong> if you reveal a cell containing a mine \u2014 the mine you hit is highlighted in red, all other mines are shown, and any incorrectly placed flags are marked with \u274C.',
+    },
+    vi: {
+      title: 'MineField Quest',
+      difficulty: '\u0110\u1ed9 kh\u00f3:',
+      beginner: 'D\u1ec5 (9\u00d79, 10 m\u00ecn)',
+      intermediate: 'Trung b\u00ecnh (16\u00d716, 40 m\u00ecn)',
+      expert: 'Chuy\u00ean gia (30\u00d716, 99 m\u00ecn)',
+      undo: '\u21A9 Ho\u00e0n t\u00e1c',
+      settings: '\u2699 C\u00e0i \u0111\u1eb7t',
+      closeSettings: '\u2699 \u0110\u00f3ng c\u00e0i \u0111\u1eb7t',
+      theme: 'Giao di\u1ec7n:',
+      bombStyle: 'Ki\u1ec3u bom:',
+      flagStyle: 'Ki\u1ec3u c\u1edd:',
+      volume: '\u00c2m l\u01b0\u1ee3ng:',
+      language: 'Ng\u00f4n ng\u1eef:',
+      preview: 'Xem tr\u01b0\u1edbc:',
+      howToPlay: '\u{1F4D6} H\u01b0\u1edbng d\u1eabn ch\u01a1i',
+      closeGuide: '\u{1F4D6} \u0110\u00f3ng h\u01b0\u1edbng d\u1eabn',
+      digMode: '\u{1F6E0}\uFE0F Ch\u1ebf \u0111\u1ed9 \u0110\u00e0o',
+      flagMode: ' Ch\u1ebf \u0111\u1ed9 C\u1edd',
+      statusDefault: 'Nh\u1ea5p chu\u1ed9t tr\u00e1i \u0111\u1ec3 m\u1edf \u00f4 \u00b7 Nh\u1ea5p chu\u1ed9t ph\u1ea3i \u0111\u1ec3 c\u1eafm c\u1edd \u00b7 B\u1ea1n c\u00f3 1 l\u1ea7n ho\u00e0n t\u00e1c',
+      statusMobile: 'Ch\u1ebf \u0111\u1ed9 {mode} \u00b7 Gi\u1eef l\u00e2u \u0111\u1ec3 c\u1eafm c\u1edd \u00b7 Ch\u1ea1m 2 ng\u00f3n \u0111\u1ec3 ph\u00f3ng to \u00b7 1 ho\u00e0n t\u00e1c',
+      statusLose: 'Thua r\u1ed3i! Nh\u1ea5p m\u1eb7t c\u01b0\u1eddi \u0111\u1ec3 ch\u01a1i l\u1ea1i.',
+      statusWin: 'Th\u1eafng trong {s} gi\u00e2y! Nh\u1ea5p m\u1eb7t c\u01b0\u1eddi \u0111\u1ec3 ch\u01a1i l\u1ea1i.',
+      statusUndo: '\u0110\u00e3 ho\u00e0n t\u00e1c! Kh\u00f4ng c\u00f2n l\u01b0\u1ee3t ho\u00e0n t\u00e1c n\u00e0o.',
+      toastHint: 'Ch\u1ea1m \u0111\u1ec3 \u0111\u00e0o \u00b7 Gi\u1eef l\u00e2u \u0111\u1ec3 c\u1eafm c\u1edd \u00b7 Ch\u1ea1m 2 ng\u00f3n \u0111\u1ec3 ph\u00f3ng to',
+      minesLabel: '\u{1F4A3} M\u00ecn',
+      timeLabel: '\u23F1 Th\u1eddi gian',
+      soundOn: 'B\u1eadt \u00e2m thanh (nh\u1ea5p \u0111\u1ec3 t\u1eaft)',
+      soundOff: 'T\u1eaft \u00e2m thanh (nh\u1ea5p \u0111\u1ec3 b\u1eadt)',
+      bombClassic: '\u{1F4A3} Bom', bombSkull: '\u{1F480} \u0110\u1ea7u l\u00e2u',
+      bombFire: '\u{1F525} L\u1eeda', bombSpider: '\u{1F577}\uFE0F Nh\u1ec7n',
+      bombGhost: '\u{1F47B} Ma', bombMushroom: '\u{1F344} N\u1ea5m',
+      bombCactus: '\u{1F335} X\u01b0\u01a1ng r\u1ed3ng', bombVolcano: '\u{1F30B} N\u00fai l\u1eeda',
+      flagRed: '\u{1F6A9} C\u1edd \u0111\u1ecf', flagPin: '\u{1F4CC} Ghim',
+      flagWarning: '\u26A0\uFE0F C\u1ea3nh b\u00e1o', flagEye: '\u{1F441}\uFE0F M\u1eaft',
+      flagStar: '\u2B50 Sao', flagShield: '\u{1F6E1}\uFE0F Khi\u00ean',
+      thClassic: 'C\u1ed5 \u0111i\u1ec3n', thZen: 'G\u1ed7 s\u1ed3i', thSky: 'Tr\u1eddi xanh', thGrass: 'C\u1ecf xanh',
+      guideTitle: '\u{1F4D6} H\u01b0\u1edbng d\u1eabn ch\u01a1i MineField Quest',
+      guideObjective: 'M\u1ee5c ti\u00eau',
+      guideObjectiveText: 'M\u1ee5c ti\u00eau l\u00e0 <strong>m\u1edf t\u1ea5t c\u1ea3 c\u00e1c \u00f4 an to\u00e0n</strong> tr\u00ean b\u1ea3ng m\u00e0 kh\u00f4ng nh\u1ea5p v\u00e0o m\u00ecn. B\u1ea3ng l\u00e0 m\u1ed9t l\u01b0\u1edbi c\u00e1c \u00f4 \u1ea9n; m\u1ed9t s\u1ed1 ch\u1ee9a m\u00ecn, ph\u1ea7n c\u00f2n l\u1ea1i l\u00e0 an to\u00e0n. S\u1eed d\u1ee5ng logic v\u00e0 c\u00e1c s\u1ed1 g\u1ee3i \u00fd \u0111\u1ec3 t\u00ecm ra m\u00ecn \u1ea9n \u1edf \u0111\u00e2u.',
+      guideControls: '\u0110i\u1ec1u khi\u1ec3n c\u01a1 b\u1ea3n',
+      guideAction: 'H\u00e0nh \u0111\u1ed9ng', guideDesktop: 'M\u00e1y t\u00ednh', guideMobile: '\u0110i\u1ec7n tho\u1ea1i', guideWhat: 'T\u00e1c d\u1ee5ng',
+      guideReveal: 'M\u1edf \u00f4', guideRevealD: '<strong>Nh\u1ea5p tr\u00e1i</strong>', guideRevealM: '<strong>Ch\u1ea1m</strong> (Ch\u1ebf \u0111\u1ed9 \u0110\u00e0o)', guideRevealW: 'M\u1edf \u00f4. N\u1ebfu l\u00e0 m\u00ecn, b\u1ea1n thua. N\u1ebfu an to\u00e0n, hi\u1ec3n s\u1ed1 (ho\u1eb7c m\u1edf v\u00f9ng tr\u1ed1ng).',
+      guideFlag: 'C\u1eafm c\u1edd', guideFlagD: '<strong>Nh\u1ea5p ph\u1ea3i</strong>', guideFlagM: '<strong>Gi\u1eef l\u00e2u</strong> ho\u1eb7c <strong>Ch\u1ea1m</strong> (Ch\u1ebf \u0111\u1ed9 C\u1edd)', guideFlagW: '\u0110\u00e1nh d\u1ea5u \u00f4 b\u1ea1n nghi c\u00f3 m\u00ecn. \u00d4 c\u1eafm c\u1edd kh\u00f4ng th\u1ec3 b\u1ecb m\u1edf nh\u1ea7m.',
+      guideUnflag: 'G\u1ee1 c\u1edd', guideUnflagD: '<strong>Nh\u1ea5p ph\u1ea3i</strong> l\u1ea7n n\u1eefa', guideUnflagM: '<strong>Ch\u1ea1m v\u00e0o c\u1edd</strong>', guideUnflagW: 'G\u1ee1 c\u1edd \u0111\u1ec3 b\u1ea1n c\u00f3 th\u1ec3 m\u1edf ho\u1eb7c c\u1eafm l\u1ea1i.',
+      guideChord: 'M\u1edf t\u1ef1 \u0111\u1ed9ng', guideChordD: '<strong>Nh\u1ea5p tr\u00e1i</strong> v\u00e0o s\u1ed1', guideChordM: '<strong>Ch\u1ea1m</strong> v\u00e0o s\u1ed1', guideChordW: 'N\u1ebfu \u0111\u1ee7 s\u1ed1 c\u1edd xung quanh, t\u1ef1 \u0111\u1ed9ng m\u1edf c\u00e1c \u00f4 c\u00f2n l\u1ea1i.',
+      guideNewGame: 'V\u00e1n m\u1edbi', guideNewGameDM: 'Nh\u1ea5p/ch\u1ea1m <strong>n\u00fat m\u1eb7t c\u01b0\u1eddi</strong>', guideNewGameW: 'B\u1eaft \u0111\u1ea7u v\u00e1n ch\u01a1i m\u1edbi.',
+      guideUndoRow: 'Ho\u00e0n t\u00e1c', guideUndoDM: 'Nh\u1ea5p/ch\u1ea1m <strong>\u21A9 Ho\u00e0n t\u00e1c</strong>', guideUndoW: 'Quay l\u1ea1i b\u01b0\u1edbc tr\u01b0\u1edbc. B\u1ea1n c\u00f3 <strong>1 l\u1ea7n ho\u00e0n t\u00e1c m\u1ed7i v\u00e1n</strong>.',
+      guideMobileTitle: '\u0110i\u1ec1u khi\u1ec3n di \u0111\u1ed9ng',
+      guideMobileIntro: 'Tr\u00ean thi\u1ebft b\u1ecb c\u1ea3m \u1ee9ng, c\u00e1c \u0111i\u1ec1u khi\u1ec3n b\u1ed5 sung t\u1ef1 \u0111\u1ed9ng xu\u1ea5t hi\u1ec7n:',
+      guideMobile1: '<strong>N\u00fat \u0110\u00e0o/C\u1edd</strong> \u2014 Chuy\u1ec3n gi\u1eefa ch\u1ebf \u0111\u1ed9 \u0110\u00e0o (ch\u1ea1m \u0111\u1ec3 m\u1edf) v\u00e0 ch\u1ebf \u0111\u1ed9 C\u1edd (ch\u1ea1m \u0111\u1ec3 c\u1eafm/g\u1ee1 c\u1edd).',
+      guideMobile2: '<strong>Gi\u1eef l\u00e2u</strong> \u2014 Gi\u1eef \u00f4 0.4 gi\u00e2y \u0111\u1ec3 c\u1eafm c\u1edd m\u00e0 kh\u00f4ng c\u1ea7n chuy\u1ec3n ch\u1ebf \u0111\u1ed9.',
+      guideMobile3: '<strong>Ch\u1ea1m 2 ng\u00f3n</strong> \u2014 Ph\u00f3ng to/thu nh\u1ecf b\u1ea3ng.',
+      guideMobile4: '<strong>K\u00e9o \u0111\u1ec3 di chuy\u1ec3n</strong> \u2014 Khi ph\u00f3ng to, k\u00e9o 1 ng\u00f3n \u0111\u1ec3 xem xung quanh.',
+      guideMobile5: '<strong>N\u00fat ph\u00f3ng to</strong> \u2014 D\u00f9ng +, \u2212, v\u00e0 n\u00fat v\u1eeba m\u00e0n h\u00ecnh.',
+      guideNumbers: 'Hi\u1ec3u c\u00e1c con s\u1ed1',
+      guideNumbersText: 'Khi m\u1edf \u00f4 an to\u00e0n, n\u00f3 hi\u1ec3n <strong>s\u1ed1 t\u1eeb 1 \u0111\u1ebfn 8</strong>. S\u1ed1 n\u00e0y cho bi\u1ebft c\u00f3 bao nhi\u00eau m\u00ecn trong <strong>8 \u00f4 xung quanh</strong> n\u00f3.',
+      guideN1: '\u2014 C\u00f3 1 m\u00ecn li\u1ec1n k\u1ec1', guideN2: '\u2014 C\u00f3 2 m\u00ecn li\u1ec1n k\u1ec1',
+      guideN3: '\u2014 C\u00f3 3 m\u00ecn li\u1ec1n k\u1ec1', guideN4: '\u2014 C\u00f3 4 m\u00ecn li\u1ec1n k\u1ec1 (v\u00e0 ti\u1ebfp t\u1ee5c \u0111\u1ebfn 8)',
+      guideBlank: '<strong>\u00d4 tr\u1ed1ng</strong> \u2014 Kh\u00f4ng c\u00f3 m\u00ecn li\u1ec1n k\u1ec1. Khi nh\u1ea5p \u00f4 tr\u1ed1ng, t\u1ea5t c\u1ea3 \u00f4 tr\u1ed1ng li\u00ean ti\u1ebfp v\u00e0 vi\u1ec1n s\u1ed1 s\u1ebd t\u1ef1 \u0111\u1ed9ng m\u1edf.',
+      guideFaceTitle: 'N\u00fat m\u1eb7t c\u01b0\u1eddi',
+      guideFaceText: 'M\u1eb7t c\u01b0\u1eddi ph\u1ea3n \u00e1nh tr\u1ea1ng th\u00e1i tr\u00f2 ch\u01a1i:',
+      guideFaceNormal: '\u{1F642} <strong>B\u00ecnh th\u01b0\u1eddng</strong> \u2014 \u0110ang ch\u01a1i',
+      guideFaceSuspense: '\u{1F62E} <strong>H\u1ed3i h\u1ed9p</strong> \u2014 \u0110ang gi\u1eef chu\u1ed9t',
+      guideFaceWin: '\u{1F60E} <strong>Tuy\u1ec7t v\u1eddi</strong> \u2014 B\u1ea1n th\u1eafng!',
+      guideFaceLose: '\u{1F635} <strong>Choáng</strong> \u2014 B\u1ea1n d\u1eabm m\u00ecn',
+      guideFaceReset: 'Nh\u1ea5p m\u1eb7t c\u01b0\u1eddi b\u1ea5t c\u1ee9 l\u00fac n\u00e0o \u0111\u1ec3 ch\u01a1i l\u1ea1i.',
+      guideDifficulty: 'C\u00e1c m\u1ee9c \u0111\u1ed9',
+      guideLevel: 'M\u1ee9c', guideGrid: 'K\u00edch th\u01b0\u1edbc', guideMines: 'S\u1ed1 m\u00ecn', guideDensity: 'M\u1eadt \u0111\u1ed9',
+      guideTips: 'M\u1eb9o ch\u01a1i',
+      guideTip1: '<strong>B\u1eaft \u0111\u1ea7u t\u1eeb g\u00f3c ho\u1eb7c c\u1ea1nh</strong> \u2014 \u00edt \u00f4 xung quanh h\u01a1n, d\u1ec5 suy lu\u1eadn h\u01a1n.',
+      guideTip2: '<strong>C\u1eafm c\u1edd th\u00f4ng minh</strong> \u2014 c\u1eafm c\u1edd \u00f4 ch\u1eafc ch\u1eafn, r\u1ed3i d\u00f9ng chord \u0111\u1ec3 ch\u01a1i nhanh h\u01a1n.',
+      guideTip3: '<strong>T\u00ecm m\u1eabu</strong> \u2014 s\u1ed1 \"1\" c\u1ea1nh 1 \u00f4 ch\u01b0a m\u1edf ngh\u0129a l\u00e0 \u00f4 \u0111\u00f3 ch\u1eafc ch\u1eafn l\u00e0 m\u00ecn.',
+      guideTip4: '<strong>M\u1eabu 1-2-1</strong> \u2014 d\u1ecdc theo c\u1ea1nh, m\u1eabu 1-2-1 th\u01b0\u1eddng c\u00f3 m\u00ecn d\u01b0\u1edbi hai \u00f4 \"1\".',
+      guideTip5: '<strong>D\u00e0nh ho\u00e0n t\u00e1c</strong> \u2014 \u0111\u1eebng d\u00f9ng s\u1edbm. Gi\u1eef cho t\u00ecnh hu\u1ed1ng 50/50 cu\u1ed1i v\u00e1n.',
+      guideTip6: '<strong>Xem b\u1ed9 \u0111\u1ebfm m\u00ecn</strong> \u2014 hi\u1ec3n th\u1ecb s\u1ed1 m\u00ecn c\u00f2n l\u1ea1i. Khi v\u1ec1 0, t\u1ea5t c\u1ea3 m\u00ecn \u0111\u00e3 \u0111\u01b0\u1ee3c c\u1eafm c\u1edd.',
+      guideTip7: '<strong>L\u1ea7n nh\u1ea5p \u0111\u1ea7u lu\u00f4n an to\u00e0n</strong> \u2014 m\u00ecn \u0111\u01b0\u1ee3c \u0111\u1eb7t sau l\u1ea7n nh\u1ea5p \u0111\u1ea7u ti\u00ean.',
+      guideWinLose: 'Th\u1eafng & Thua',
+      guideWinLoseText: '<strong>B\u1ea1n th\u1eafng</strong> khi m\u1edf h\u1ebft c\u00e1c \u00f4 kh\u00f4ng c\u00f3 m\u00ecn. C\u00e1c m\u00ecn c\u00f2n l\u1ea1i t\u1ef1 \u0111\u1ed9ng \u0111\u01b0\u1ee3c c\u1eafm c\u1edd \u{1F60E}. <strong>B\u1ea1n thua</strong> n\u1ebfu m\u1edf \u00f4 ch\u1ee9a m\u00ecn \u2014 m\u00ecn b\u1ea1n d\u1eabm \u0111\u01b0\u1ee3c t\u00f4 \u0111\u1ecf, c\u00e1c m\u00ecn kh\u00e1c hi\u1ec7n ra, v\u00e0 c\u1edd sai \u0111\u01b0\u1ee3c \u0111\u00e1nh d\u1ea5u \u274C.',
+    },
+  };
+
+  function t(key) { return LANG[currentLang][key] || LANG.en[key] || key; }
+
+  function applyLanguage() {
+    // Title
+    document.title = t('title');
+    document.getElementById('titleText').textContent = t('title');
+    // Toolbar
+    document.querySelector('.toolbar label[for="difficulty"]').textContent = t('difficulty');
+    const opts = diffSelect.options;
+    opts[0].textContent = t('beginner');
+    opts[1].textContent = t('intermediate');
+    opts[2].textContent = t('expert');
+    // Undo button text (keep badge)
+    undoBtn.childNodes[0].textContent = t('undo') + ' ';
+    // Settings toggle
+    const isSettingsOpen = settingsPanel.classList.contains('open');
+    settingsToggle.innerHTML = isSettingsOpen ? t('closeSettings') : t('settings');
+    // Settings panel labels
+    settingsPanel.querySelector('h3').innerHTML = t('settings');
+    const rows = settingsPanel.querySelectorAll('.settings-row > label');
+    rows[0].textContent = t('theme');
+    rows[1].textContent = t('bombStyle');
+    rows[2].textContent = t('flagStyle');
+    // Volume label
+    settingsPanel.querySelector('.volume-row label').textContent = t('volume');
+    // Language label
+    settingsPanel.querySelector('.lang-row > label').textContent = t('language');
+    // Preview label
+    document.getElementById('previewLabel').textContent = t('preview');
+    // Theme swatch labels
+    document.querySelector('[data-theme="classic"]').textContent = t('thClassic');
+    document.querySelector('[data-theme="zen"]').textContent = t('thZen');
+    document.querySelector('[data-theme="sky"]').textContent = t('thSky');
+    document.querySelector('[data-theme="grass"]').textContent = t('thGrass');
+    // Bomb options
+    const bOpts = bombStyleSel.options;
+    const bKeys = ['bombClassic','bombSkull','bombFire','bombSpider','bombGhost','bombMushroom','bombCactus','bombVolcano'];
+    for (let i = 0; i < bOpts.length && i < bKeys.length; i++) bOpts[i].textContent = t(bKeys[i]);
+    // Flag options
+    const fOpts = flagStyleSel.options;
+    const fKeys = ['flagRed','flagPin','flagWarning','flagEye','flagStar','flagShield'];
+    for (let i = 0; i < fOpts.length && i < fKeys.length; i++) fOpts[i].textContent = t(fKeys[i]);
+    // Counter labels
+    document.getElementById('mineLabel').innerHTML = t('minesLabel');
+    document.getElementById('timerLabel').innerHTML = t('timeLabel');
+    // Sound toggle
+    soundToggleEl.title = soundMuted ? t('soundOff') : t('soundOn');
+    // Mode toggle
+    updateModeButton();
+    // Guide toggle
+    const isGuideOpen = guideSection.classList.contains('open');
+    guideToggle.innerHTML = isGuideOpen ? t('closeGuide') : t('howToPlay');
+    // Guide content
+    rebuildGuide();
+    // Status bar
+    refreshStatus();
+  }
+
+  function refreshStatus() {
+    if (gameOver === 'lost') { statusBar.textContent = t('statusLose'); }
+    else if (gameOver === 'won') { statusBar.textContent = t('statusWin').replace('{s}', seconds); }
+    else if (isTouchDevice) {
+      const mode = flagMode ? (currentLang === 'vi' ? 'C\u1edd' : 'Flag') : (currentLang === 'vi' ? '\u0110\u00e0o' : 'Dig');
+      statusBar.textContent = t('statusMobile').replace('{mode}', mode);
+    } else {
+      statusBar.textContent = t('statusDefault');
+    }
+  }
+
+  function rebuildGuide() {
+    guideSection.innerHTML = `
+      <h2>${t('guideTitle')}</h2>
+      <h3>${t('guideObjective')}</h3>
+      <p>${t('guideObjectiveText')}</p>
+      <h3>${t('guideControls')}</h3>
+      <table>
+        <tr><th>${t('guideAction')}</th><th>${t('guideDesktop')}</th><th>${t('guideMobile')}</th><th>${t('guideWhat')}</th></tr>
+        <tr><td>${t('guideReveal')}</td><td>${t('guideRevealD')}</td><td>${t('guideRevealM')}</td><td>${t('guideRevealW')}</td></tr>
+        <tr><td>${t('guideFlag')}</td><td>${t('guideFlagD')}</td><td>${t('guideFlagM')}</td><td>${t('guideFlagW')}</td></tr>
+        <tr><td>${t('guideUnflag')}</td><td>${t('guideUnflagD')}</td><td>${t('guideUnflagM')}</td><td>${t('guideUnflagW')}</td></tr>
+        <tr><td>${t('guideChord')}</td><td>${t('guideChordD')}</td><td>${t('guideChordM')}</td><td>${t('guideChordW')}</td></tr>
+        <tr><td>${t('guideNewGame')}</td><td colspan="2">${t('guideNewGameDM')}</td><td>${t('guideNewGameW')}</td></tr>
+        <tr><td>${t('guideUndoRow')}</td><td colspan="2">${t('guideUndoDM')}</td><td>${t('guideUndoW')}</td></tr>
+      </table>
+      <h3>${t('guideMobileTitle')}</h3>
+      <p>${t('guideMobileIntro')}</p>
+      <ul>
+        <li>${t('guideMobile1')}</li><li>${t('guideMobile2')}</li>
+        <li>${t('guideMobile3')}</li><li>${t('guideMobile4')}</li><li>${t('guideMobile5')}</li>
+      </ul>
+      <h3>${t('guideNumbers')}</h3>
+      <p>${t('guideNumbersText')}</p>
+      <ul>
+        <li><span class="num-demo d1">1</span> ${t('guideN1')}</li>
+        <li><span class="num-demo d2">2</span> ${t('guideN2')}</li>
+        <li><span class="num-demo d3">3</span> ${t('guideN3')}</li>
+        <li><span class="num-demo d4">4</span> ${t('guideN4')}</li>
+        <li>${t('guideBlank')}</li>
+      </ul>
+      <h3>${t('guideFaceTitle')}</h3>
+      <p>${t('guideFaceText')}</p>
+      <ul>
+        <li>${t('guideFaceNormal')}</li><li>${t('guideFaceSuspense')}</li>
+        <li>${t('guideFaceWin')}</li><li>${t('guideFaceLose')}</li>
+      </ul>
+      <p>${t('guideFaceReset')}</p>
+      <h3>${t('guideDifficulty')}</h3>
+      <table>
+        <tr><th>${t('guideLevel')}</th><th>${t('guideGrid')}</th><th>${t('guideMines')}</th><th>${t('guideDensity')}</th></tr>
+        <tr><td>${currentLang==='vi'?'D\u1ec5':'Beginner'}</td><td>9 \u00d7 9</td><td>10</td><td>~12%</td></tr>
+        <tr><td>${currentLang==='vi'?'Trung b\u00ecnh':'Intermediate'}</td><td>16 \u00d7 16</td><td>40</td><td>~16%</td></tr>
+        <tr><td>${currentLang==='vi'?'Chuy\u00ean gia':'Expert'}</td><td>30 \u00d7 16</td><td>99</td><td>~21%</td></tr>
+      </table>
+      <h3>${t('guideTips')}</h3>
+      <ul>
+        <li>${t('guideTip1')}</li><li>${t('guideTip2')}</li><li>${t('guideTip3')}</li>
+        <li>${t('guideTip4')}</li><li>${t('guideTip5')}</li><li>${t('guideTip6')}</li><li>${t('guideTip7')}</li>
+      </ul>
+      <h3>${t('guideWinLose')}</h3>
+      <p>${t('guideWinLoseText')}</p>
+    `;
+  }
+
+  // ════════════════════════════════════════
+  //  WEB AUDIO SOUND ENGINE
+  // ════════════════════════════════════════
+
+  let audioCtx = null;
+  let soundMuted = false;
+  let soundVolume = 0.6;
+
+  function getAudioCtx() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+
+  function createGain(ctx, vol) {
+    const g = ctx.createGain();
+    g.gain.value = vol * soundVolume;
+    g.connect(ctx.destination);
+    return g;
+  }
+
+  const THEME_SOUNDS = {
+    classic: {
+      reveal(ctx) {
+        const osc = ctx.createOscillator();
+        const g = createGain(ctx, 0.15);
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(800, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(400, ctx.currentTime + 0.04);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.06);
+        osc.connect(g); osc.start(); osc.stop(ctx.currentTime + 0.06);
+      },
+      flag(ctx) {
+        const osc = ctx.createOscillator();
+        const g = createGain(ctx, 0.18);
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(600, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1200, ctx.currentTime + 0.06);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.08);
+        osc.connect(g); osc.start(); osc.stop(ctx.currentTime + 0.08);
+      },
+      unflag(ctx) {
+        const osc = ctx.createOscillator();
+        const g = createGain(ctx, 0.12);
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(500, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(300, ctx.currentTime + 0.06);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.08);
+        osc.connect(g); osc.start(); osc.stop(ctx.currentTime + 0.08);
+      },
+      lose(ctx) {
+        const bufferSize = ctx.sampleRate * 0.6;
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.15));
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+        const g = createGain(ctx, 0.35);
+        noise.connect(g); noise.start();
+        const osc = ctx.createOscillator();
+        const g2 = createGain(ctx, 0.3);
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(80, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(30, ctx.currentTime + 0.5);
+        g2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+        osc.connect(g2); osc.start(); osc.stop(ctx.currentTime + 0.5);
+      },
+      win(ctx) {
+        const notes = [523, 659, 784, 1047];
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const g = createGain(ctx, 0.15);
+          osc.type = 'square';
+          osc.frequency.value = freq;
+          g.gain.setValueAtTime(0.15 * soundVolume, ctx.currentTime + i * 0.12);
+          g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.12 + 0.25);
+          osc.connect(g); osc.start(ctx.currentTime + i * 0.12); osc.stop(ctx.currentTime + i * 0.12 + 0.25);
+        });
+      },
+      undo(ctx) {
+        const osc = ctx.createOscillator();
+        const g = createGain(ctx, 0.15);
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(600, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(300, ctx.currentTime + 0.15);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+        osc.connect(g); osc.start(); osc.stop(ctx.currentTime + 0.18);
+      },
+    },
+    zen: {
+      reveal(ctx) {
+        const osc = ctx.createOscillator();
+        const g = createGain(ctx, 0.12);
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(350, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(150, ctx.currentTime + 0.05);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.08);
+        osc.connect(g); osc.start(); osc.stop(ctx.currentTime + 0.08);
+        const osc2 = ctx.createOscillator();
+        const g2 = createGain(ctx, 0.06);
+        osc2.type = 'sine';
+        osc2.frequency.value = 220;
+        g2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
+        osc2.connect(g2); osc2.start(); osc2.stop(ctx.currentTime + 0.12);
+      },
+      flag(ctx) {
+        const osc = ctx.createOscillator();
+        const g = createGain(ctx, 0.18);
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(800, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(300, ctx.currentTime + 0.04);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.1);
+        osc.connect(g); osc.start(); osc.stop(ctx.currentTime + 0.1);
+      },
+      unflag(ctx) {
+        const osc = ctx.createOscillator();
+        const g = createGain(ctx, 0.1);
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(400, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(200, ctx.currentTime + 0.08);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.1);
+        osc.connect(g); osc.start(); osc.stop(ctx.currentTime + 0.1);
+      },
+      lose(ctx) {
+        const osc = ctx.createOscillator();
+        const g = createGain(ctx, 0.3);
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(90, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(50, ctx.currentTime + 1.2);
+        g.gain.setValueAtTime(0.3 * soundVolume, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.2);
+        osc.connect(g); osc.start(); osc.stop(ctx.currentTime + 1.2);
+        const osc2 = ctx.createOscillator();
+        const g2 = createGain(ctx, 0.08);
+        osc2.type = 'sine';
+        osc2.frequency.value = 180;
+        g2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.8);
+        osc2.connect(g2); osc2.start(); osc2.stop(ctx.currentTime + 0.8);
+      },
+      win(ctx) {
+        const notes = [392, 523, 659, 784, 659, 784];
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const g = createGain(ctx, 0.12);
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          g.gain.setValueAtTime(0.12 * soundVolume, ctx.currentTime + i * 0.18);
+          g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.18 + 0.4);
+          osc.connect(g); osc.start(ctx.currentTime + i * 0.18); osc.stop(ctx.currentTime + i * 0.18 + 0.4);
+        });
+      },
+      undo(ctx) {
+        const osc = ctx.createOscillator();
+        const g = createGain(ctx, 0.1);
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(500, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(250, ctx.currentTime + 0.2);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+        osc.connect(g); osc.start(); osc.stop(ctx.currentTime + 0.25);
+      },
+    },
+    sky: {
+      reveal(ctx) {
+        const osc = ctx.createOscillator();
+        const g = createGain(ctx, 0.14);
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1200, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(400, ctx.currentTime + 0.06);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.1);
+        osc.connect(g); osc.start(); osc.stop(ctx.currentTime + 0.1);
+      },
+      flag(ctx) {
+        const freqs = [1318, 1568];
+        freqs.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const g = createGain(ctx, 0.1);
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          g.gain.setValueAtTime(0.1 * soundVolume, ctx.currentTime + i * 0.04);
+          g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.04 + 0.2);
+          osc.connect(g); osc.start(ctx.currentTime + i * 0.04); osc.stop(ctx.currentTime + i * 0.04 + 0.2);
+        });
+      },
+      unflag(ctx) {
+        const bufferSize = ctx.sampleRate * 0.12;
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.04));
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass'; filter.frequency.value = 2000; filter.Q.value = 0.5;
+        const g = createGain(ctx, 0.1);
+        noise.connect(filter); filter.connect(g); noise.start();
+      },
+      lose(ctx) {
+        const bufferSize = ctx.sampleRate * 0.8;
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.25));
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass'; filter.frequency.value = 400;
+        const g = createGain(ctx, 0.35);
+        noise.connect(filter); filter.connect(g); noise.start();
+        const osc = ctx.createOscillator();
+        const g2 = createGain(ctx, 0.2);
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(60, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(25, ctx.currentTime + 0.7);
+        g2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.7);
+        osc.connect(g2); osc.start(); osc.stop(ctx.currentTime + 0.7);
+      },
+      win(ctx) {
+        const notes = [523, 659, 784, 1047, 1319, 1568];
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const g = createGain(ctx, 0.1);
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          g.gain.setValueAtTime(0.1 * soundVolume, ctx.currentTime + i * 0.1);
+          g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.1 + 0.35);
+          osc.connect(g); osc.start(ctx.currentTime + i * 0.1); osc.stop(ctx.currentTime + i * 0.1 + 0.35);
+        });
+      },
+      undo(ctx) {
+        const osc = ctx.createOscillator();
+        const g = createGain(ctx, 0.12);
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(300, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(800, ctx.currentTime + 0.05);
+        osc.frequency.exponentialRampToValueAtTime(200, ctx.currentTime + 0.12);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.15);
+        osc.connect(g); osc.start(); osc.stop(ctx.currentTime + 0.15);
+      },
+    },
+    grass: {
+      reveal(ctx) {
+        const bufferSize = ctx.sampleRate * 0.06;
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.02));
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass'; filter.frequency.value = 3000; filter.Q.value = 1;
+        const g = createGain(ctx, 0.15);
+        noise.connect(filter); filter.connect(g); noise.start();
+        const osc = ctx.createOscillator();
+        const g2 = createGain(ctx, 0.06);
+        osc.type = 'triangle';
+        osc.frequency.value = 440;
+        g2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.06);
+        osc.connect(g2); osc.start(); osc.stop(ctx.currentTime + 0.06);
+      },
+      flag(ctx) {
+        const osc = ctx.createOscillator();
+        const g = createGain(ctx, 0.2);
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(1500, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(200, ctx.currentTime + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.05);
+        osc.connect(g); osc.start(); osc.stop(ctx.currentTime + 0.05);
+      },
+      unflag(ctx) {
+        const osc = ctx.createOscillator();
+        const g = createGain(ctx, 0.1);
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(600, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(300, ctx.currentTime + 0.08);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.1);
+        osc.connect(g); osc.start(); osc.stop(ctx.currentTime + 0.1);
+      },
+      lose(ctx) {
+        const osc = ctx.createOscillator();
+        const g = createGain(ctx, 0.3);
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(70, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(20, ctx.currentTime + 0.8);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.8);
+        osc.connect(g); osc.start(); osc.stop(ctx.currentTime + 0.8);
+        const bufferSize = ctx.sampleRate * 0.4;
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.12));
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass'; filter.frequency.value = 300;
+        const g2 = createGain(ctx, 0.2);
+        noise.connect(filter); filter.connect(g2); noise.start();
+      },
+      win(ctx) {
+        const chirps = [
+          { f: 1200, t: 0 }, { f: 1500, t: 0.08 }, { f: 1100, t: 0.16 },
+          { f: 1400, t: 0.24 }, { f: 1600, t: 0.32 }, { f: 2000, t: 0.44 },
+        ];
+        chirps.forEach(({ f, t }) => {
+          const osc = ctx.createOscillator();
+          const g = createGain(ctx, 0.1);
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, ctx.currentTime + t);
+          osc.frequency.exponentialRampToValueAtTime(f * 0.7, ctx.currentTime + t + 0.08);
+          g.gain.setValueAtTime(0.1 * soundVolume, ctx.currentTime + t);
+          g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + 0.12);
+          osc.connect(g); osc.start(ctx.currentTime + t); osc.stop(ctx.currentTime + t + 0.12);
+        });
+      },
+      undo(ctx) {
+        const bufferSize = ctx.sampleRate * 0.15;
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.05));
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass'; filter.frequency.value = 2500; filter.Q.value = 0.8;
+        const g = createGain(ctx, 0.12);
+        noise.connect(filter); filter.connect(g); noise.start();
+      },
+    },
+  };
+
+  function playSound(soundName) {
+    if (soundMuted) return;
+    try {
+      const ctx = getAudioCtx();
+      const themeSounds = THEME_SOUNDS[currentTheme] || THEME_SOUNDS.classic;
+      if (themeSounds[soundName]) themeSounds[soundName](ctx);
+    } catch (e) { /* Silently fail if audio not supported */ }
+  }
+
+  // ── State ──
+  let cols, rows, mineCount;
+  let board;
+  let revealed, flagged;
+  let gameOver;
+  let firstClick;
+  let timerInterval, seconds;
+  let undoAvailable, undoSnapshot;
+  let currentTheme = "classic";
+  let currentBomb = "bomb";
+  let currentFlag = "flag";
+
+  // ── Mobile state ──
+  let isTouchDevice = false;
+  let lastInputWasTouch = false;
+  let flagMode = false;
+  let zoomLevel = 1;
+  let panX = 0, panY = 0;
+  const MIN_ZOOM = 0.3;
+  const MAX_ZOOM = 2.5;
+
+  // ── DOM refs ──
+  const gridEl        = document.getElementById("grid");
+  const gridViewport  = document.getElementById("gridViewport");
+  const gridInner     = document.getElementById("gridInner");
+  const mineCounterEl = document.getElementById("mineCounter");
+  const timerEl       = document.getElementById("timer");
+  const faceBtn       = document.getElementById("faceBtn");
+  const diffSelect    = document.getElementById("difficulty");
+  const undoBtn       = document.getElementById("undoBtn");
+  const undoBadge     = document.getElementById("undoBadge");
+  const statusBar     = document.getElementById("statusBar");
+  const settingsToggle= document.getElementById("settingsToggle");
+  const settingsPanel = document.getElementById("settingsPanel");
+  const bombStyleSel  = document.getElementById("bombStyle");
+  const flagStyleSel  = document.getElementById("flagStyle");
+  const titleIcon     = document.getElementById("titleIcon");
+  const guideToggle   = document.getElementById("guideToggle");
+  const guideSection  = document.getElementById("guideSection");
+  const prevBomb      = document.getElementById("prevBomb");
+  const prevFlag      = document.getElementById("prevFlag");
+  const prevFaceNormal= document.getElementById("prevFaceNormal");
+  const prevFaceWin   = document.getElementById("prevFaceWin");
+  const prevFaceLose  = document.getElementById("prevFaceLose");
+  const mobileControls= document.getElementById("mobileControls");
+  const modeToggle    = document.getElementById("modeToggle");
+  const zoomControls  = document.getElementById("zoomControls");
+  const zoomLabel     = document.getElementById("zoomLabel");
+  const touchHint     = document.getElementById("touchHint");
+
+  // ── Detect touch ──
+  function detectTouch() {
+    isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+    if (isTouchDevice) {
+      mobileControls.classList.add("visible");
+      zoomControls.classList.add("visible");
+      updateMobileStatus();
+    }
+    document.addEventListener('touchstart', () => { lastInputWasTouch = true; }, { passive: true });
+    document.addEventListener('mousemove', (e) => {
+      if (e.movementX !== 0 || e.movementY !== 0) lastInputWasTouch = false;
+    }, { passive: true });
+  }
+
+  // ── Helpers ──
+  const pad3 = n => {
+    const s = Math.max(-99, Math.min(999, n));
+    return String(s).padStart(3, '0');
+  };
+  const inBounds = (r, c) => r >= 0 && r < rows && c >= 0 && c < cols;
+  const neighbours = (r, c) => {
+    const out = [];
+    for (let dr = -1; dr <= 1; dr++)
+      for (let dc = -1; dc <= 1; dc++)
+        if ((dr || dc) && inBounds(r + dr, c + dc))
+          out.push([r + dr, c + dc]);
+    return out;
+  };
+  const faces = () => FACE_SETS[currentTheme];
+
+  // ── Toast ──
+  let toastTimer = null;
+  function showToast(msg, duration = 2000) {
+    touchHint.textContent = msg;
+    touchHint.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => touchHint.classList.remove("show"), duration);
+  }
+
+  // ── Timer ──
+  function startTimer() {
+    if (timerInterval) return;
+    seconds = 0; timerEl.textContent = pad3(0);
+    timerInterval = setInterval(() => { seconds++; timerEl.textContent = pad3(seconds); }, 1000);
+  }
+  function stopTimer() { clearInterval(timerInterval); timerInterval = null; }
+
+  // ── Mine placement ──
+  function placeMines(safeR, safeC) {
+    const safes = new Set();
+    safes.add(`${safeR},${safeC}`);
+    neighbours(safeR, safeC).forEach(([r, c]) => safes.add(`${r},${c}`));
+    let placed = 0;
+    while (placed < mineCount) {
+      const r = Math.floor(Math.random() * rows);
+      const c = Math.floor(Math.random() * cols);
+      if (board[r][c].mine || safes.has(`${r},${c}`)) continue;
+      board[r][c].mine = true; placed++;
+    }
+    for (let r = 0; r < rows; r++)
+      for (let c = 0; c < cols; c++)
+        if (!board[r][c].mine)
+          board[r][c].count = neighbours(r, c).reduce((s, [nr, nc]) => s + (board[nr][nc].mine ? 1 : 0), 0);
+  }
+
+  // ── Snapshot for undo ──
+  function takeSnapshot() {
+    return {
+      board: board.map(row => row.map(({ el, ...rest }) => ({ ...rest }))),
+      revealed, flagged, seconds,
+    };
+  }
+  function restoreSnapshot(snap) {
+    revealed = snap.revealed; flagged = snap.flagged;
+    seconds = snap.seconds; timerEl.textContent = pad3(seconds);
+    for (let r = 0; r < rows; r++)
+      for (let c = 0; c < cols; c++)
+        Object.assign(board[r][c], snap.board[r][c]);
+    renderAll(); updateMineCounter();
+  }
+
+  // ── Rendering ──
+  function cellContent(cell) {
+    if (cell.flagged) return FLAG_MAP[currentFlag];
+    if (!cell.revealed) return "";
+    if (cell.mine) return BOMB_MAP[currentBomb];
+    if (cell.count > 0) return cell.count;
+    return "";
+  }
+  function renderCell(r, c) {
+    const cell = board[r][c];
+    const el = cell.el;
+    el.className = "cell";
+    if (cell.revealed) {
+      el.classList.add("revealed");
+      if (cell.mine && cell.hit) el.classList.add("mine-hit");
+      if (!cell.mine && cell.count > 0) el.classList.add(`n${cell.count}`);
+    }
+    el.textContent = cellContent(cell);
+  }
+  function renderAll() {
+    for (let r = 0; r < rows; r++)
+      for (let c = 0; c < cols; c++) {
+        renderCell(r, c);
+        if (board[r][c].wrongFlag) board[r][c].el.textContent = "\u274C";
+      }
+  }
+  function updateMineCounter() {
+    mineCounterEl.textContent = pad3(mineCount - flagged);
+  }
+  function setFace(state) {
+    faceBtn.textContent = faces()[state];
+  }
+
+  // ── Reveal logic ──
+  function revealCell(r, c) {
+    const cell = board[r][c];
+    if (cell.revealed || cell.flagged) return;
+    cell.revealed = true;
+    if (cell.mine) return;
+    revealed++;
+    if (cell.count === 0)
+      neighbours(r, c).forEach(([nr, nc]) => revealCell(nr, nc));
+  }
+
+  // ── Chord ──
+  function chord(r, c) {
+    const cell = board[r][c];
+    if (!cell.revealed || cell.count === 0) return;
+    const flagCount = neighbours(r, c).reduce((s, [nr, nc]) => s + (board[nr][nc].flagged ? 1 : 0), 0);
+    if (flagCount !== cell.count) return;
+    if (undoAvailable) undoSnapshot = takeSnapshot();
+    let hitMine = false;
+    neighbours(r, c).forEach(([nr, nc]) => {
+      const n = board[nr][nc];
+      if (!n.flagged && !n.revealed) {
+        if (n.mine) { n.revealed = true; n.hit = true; hitMine = true; }
+        else revealCell(nr, nc);
+      }
+    });
+    renderAll();
+    if (hitMine) return lose();
+    playSound('reveal');
+    checkWin();
+  }
+
+  // ── Win / Lose ──
+  function lose() {
+    gameOver = "lost"; stopTimer();
+    for (let r = 0; r < rows; r++)
+      for (let c = 0; c < cols; c++) {
+        if (board[r][c].mine) board[r][c].revealed = true;
+        if (board[r][c].flagged && !board[r][c].mine) {
+          board[r][c].revealed = true; board[r][c].wrongFlag = true;
+        }
+      }
+    renderAll();
+    setFace("lose");
+    playSound('lose');
+    statusBar.textContent = t('statusLose');
+    updateUndoBtn();
+  }
+  function checkWin() {
+    if (revealed === cols * rows - mineCount) {
+      gameOver = "won"; stopTimer();
+      for (let r = 0; r < rows; r++)
+        for (let c = 0; c < cols; c++)
+          if (board[r][c].mine && !board[r][c].flagged) { board[r][c].flagged = true; flagged++; }
+      renderAll(); updateMineCounter();
+      setFace("win");
+      playSound('win');
+      statusBar.textContent = t('statusWin').replace('{s}', seconds);
+    }
+  }
+
+  // ── Undo ──
+  function updateUndoBtn() {
+    const canUndo = undoAvailable && undoSnapshot && !gameOver;
+    undoBtn.disabled = !canUndo;
+    undoBadge.style.display = (undoAvailable && !gameOver) ? "flex" : "none";
+  }
+  function performUndo() {
+    if (!undoAvailable || !undoSnapshot || gameOver) return;
+    restoreSnapshot(undoSnapshot);
+    playSound('undo');
+    undoAvailable = false; undoSnapshot = null;
+    updateUndoBtn();
+    statusBar.textContent = t('statusUndo');
+  }
+
+  // ── Cell events ──
+  function onCellLeftClick(r, c) {
+    if (gameOver) return;
+    const cell = board[r][c];
+    if (cell.flagged) return;
+    if (cell.revealed) { chord(r, c); return; }
+    if (firstClick) { firstClick = false; placeMines(r, c); startTimer(); }
+    if (undoAvailable) undoSnapshot = takeSnapshot();
+    if (cell.mine) { cell.revealed = true; cell.hit = true; renderAll(); return lose(); }
+    revealCell(r, c); renderAll(); playSound('reveal'); checkWin(); updateUndoBtn();
+  }
+  function onCellRightClick(r, c) {
+    if (gameOver) return;
+    const cell = board[r][c];
+    if (cell.revealed) return;
+    cell.flagged = !cell.flagged;
+    flagged += cell.flagged ? 1 : -1;
+    playSound(cell.flagged ? 'flag' : 'unflag');
+    renderCell(r, c); updateMineCounter();
+  }
+
+  // ══════════════════════════════════════════
+  //  ZOOM & PAN SYSTEM
+  // ══════════════════════════════════════════
+
+  function applyTransform() {
+    gridInner.style.transform = `translate(${panX}px, ${panY}px) scale(${zoomLevel})`;
+    zoomLabel.textContent = Math.round(zoomLevel * 100) + "%";
+  }
+
+  function clampPan() {
+    const vpRect = gridViewport.getBoundingClientRect();
+    const gridW = gridEl.offsetWidth * zoomLevel;
+    const gridH = gridEl.offsetHeight * zoomLevel;
+    const vpW = vpRect.width;
+    const vpH = vpRect.height;
+    if (gridW <= vpW) { panX = (vpW - gridW) / 2; }
+    else { panX = Math.min(0, Math.max(vpW - gridW, panX)); }
+    if (gridH <= vpH) { panY = (vpH - gridH) / 2; }
+    else { panY = Math.min(0, Math.max(vpH - gridH, panY)); }
+  }
+
+  function setZoom(newZoom, centerX, centerY) {
+    const oldZoom = zoomLevel;
+    newZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, newZoom));
+    if (newZoom === oldZoom) return;
+    if (centerX !== undefined && centerY !== undefined) {
+      const vpRect = gridViewport.getBoundingClientRect();
+      const cx = centerX - vpRect.left;
+      const cy = centerY - vpRect.top;
+      panX = cx - (cx - panX) * (newZoom / oldZoom);
+      panY = cy - (cy - panY) * (newZoom / oldZoom);
+    }
+    zoomLevel = newZoom;
+    clampPan();
+    applyTransform();
+  }
+
+  function fitToScreen() {
+    const vpRect = gridViewport.getBoundingClientRect();
+    const gridW = gridEl.offsetWidth;
+    const gridH = gridEl.offsetHeight;
+    const scaleX = vpRect.width / gridW;
+    const scaleY = vpRect.height / gridH;
+    const fitZoom = Math.min(scaleX, scaleY, 1);
+    zoomLevel = Math.max(MIN_ZOOM, fitZoom);
+    panX = 0; panY = 0;
+    clampPan();
+    applyTransform();
+  }
+
+  function autoFitIfNeeded() {
+    requestAnimationFrame(() => {
+      const vpRect = gridViewport.getBoundingClientRect();
+      const gridW = gridEl.offsetWidth;
+      if (gridW > vpRect.width) {
+        fitToScreen();
+      } else {
+        zoomLevel = 1; panX = 0; panY = 0;
+        clampPan();
+        applyTransform();
+      }
+    });
+  }
+
+  // ── Zoom button handlers ──
+  document.getElementById("zoomIn").addEventListener("click", () => {
+    setZoom(zoomLevel + 0.15); clampPan(); applyTransform();
+  });
+  document.getElementById("zoomOut").addEventListener("click", () => {
+    setZoom(zoomLevel - 0.15); clampPan(); applyTransform();
+  });
+  document.getElementById("zoomFit").addEventListener("click", fitToScreen);
+
+  // ── Mouse wheel zoom (desktop) ──
+  gridViewport.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const delta = e.deltaY > 0 ? -0.1 : 0.1;
+    setZoom(zoomLevel + delta, e.clientX, e.clientY);
+  }, { passive: false });
+
+  // ══════════════════════════════════════════
+  //  TOUCH HANDLING
+  // ══════════════════════════════════════════
+
+  let touchState = {
+    startTime: 0, startX: 0, startY: 0,
+    longPressTimer: null, longPressFired: false,
+    targetCell: null, targetR: -1, targetC: -1,
+    isPanning: false, lastPanX: 0, lastPanY: 0,
+    isPinching: false, initialPinchDist: 0, initialZoom: 1,
+    pinchCenterX: 0, pinchCenterY: 0,
+    totalMovement: 0,
+  };
+
+  const LONG_PRESS_MS = 400;
+  const MOVE_THRESHOLD = 8;
+
+  function getTouchDist(t1, t2) {
+    return Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
+  }
+
+  function getCellFromTouch(touch) {
+    const el = document.elementFromPoint(touch.clientX, touch.clientY);
+    if (!el || !el.classList.contains("cell")) return null;
+    const r = parseInt(el.dataset.r);
+    const c = parseInt(el.dataset.c);
+    if (isNaN(r) || isNaN(c)) return null;
+    return { el, r, c };
+  }
+
+  gridViewport.addEventListener("touchstart", (e) => {
+    if (e.touches.length === 2) {
+      e.preventDefault();
+      clearTimeout(touchState.longPressTimer);
+      touchState.isPinching = true;
+      touchState.isPanning = false;
+      touchState.initialPinchDist = getTouchDist(e.touches[0], e.touches[1]);
+      touchState.initialZoom = zoomLevel;
+      touchState.pinchCenterX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+      touchState.pinchCenterY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      return;
+    }
+    if (e.touches.length === 1) {
+      const touch = e.touches[0];
+      touchState.startTime = Date.now();
+      touchState.startX = touch.clientX;
+      touchState.startY = touch.clientY;
+      touchState.lastPanX = touch.clientX;
+      touchState.lastPanY = touch.clientY;
+      touchState.isPanning = false;
+      touchState.longPressFired = false;
+      touchState.totalMovement = 0;
+      const cellInfo = getCellFromTouch(touch);
+      touchState.targetCell = cellInfo;
+      if (cellInfo) {
+        touchState.targetR = cellInfo.r;
+        touchState.targetC = cellInfo.c;
+      }
+      clearTimeout(touchState.longPressTimer);
+      if (cellInfo && !flagMode) {
+        touchState.longPressTimer = setTimeout(() => {
+          if (touchState.totalMovement < MOVE_THRESHOLD) {
+            touchState.longPressFired = true;
+            onCellRightClick(cellInfo.r, cellInfo.c);
+            if (cellInfo.el) {
+              cellInfo.el.classList.add("long-press-active");
+              setTimeout(() => cellInfo.el.classList.remove("long-press-active"), 300);
+            }
+          }
+        }, LONG_PRESS_MS);
+      }
+    }
+  }, { passive: false });
+
+  gridViewport.addEventListener("touchmove", (e) => {
+    if (touchState.isPinching && e.touches.length === 2) {
+      e.preventDefault();
+      const newDist = getTouchDist(e.touches[0], e.touches[1]);
+      const scale = newDist / touchState.initialPinchDist;
+      const newCenterX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+      const newCenterY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      setZoom(touchState.initialZoom * scale, newCenterX, newCenterY);
+      return;
+    }
+    if (e.touches.length === 1) {
+      const touch = e.touches[0];
+      const dx = touch.clientX - touchState.lastPanX;
+      const dy = touch.clientY - touchState.lastPanY;
+      touchState.totalMovement += Math.abs(dx) + Math.abs(dy);
+      if (touchState.totalMovement > MOVE_THRESHOLD) {
+        clearTimeout(touchState.longPressTimer);
+        if (!touchState.isPanning) {
+          touchState.isPanning = true;
+          gridViewport.classList.add("grabbing");
+        }
+        panX += dx; panY += dy;
+        clampPan(); applyTransform();
+      }
+      touchState.lastPanX = touch.clientX;
+      touchState.lastPanY = touch.clientY;
+    }
+  }, { passive: false });
+
+  gridViewport.addEventListener("touchend", (e) => {
+    clearTimeout(touchState.longPressTimer);
+    if (touchState.isPinching) {
+      if (e.touches.length < 2) touchState.isPinching = false;
+      return;
+    }
+    if (touchState.isPanning) {
+      touchState.isPanning = false;
+      gridViewport.classList.remove("grabbing");
+      return;
+    }
+    if (touchState.longPressFired) return;
+    if (e.changedTouches.length === 1) {
+      const touch = e.changedTouches[0];
+      const cellInfo = getCellFromTouch(touch);
+      if (!cellInfo) return;
+      e.preventDefault();
+      if (flagMode) { onCellRightClick(cellInfo.r, cellInfo.c); }
+      else { onCellLeftClick(cellInfo.r, cellInfo.c); }
+    }
+  }, { passive: false });
+
+  gridViewport.addEventListener("touchcancel", () => {
+    clearTimeout(touchState.longPressTimer);
+    touchState.isPanning = false;
+    touchState.isPinching = false;
+    gridViewport.classList.remove("grabbing");
+  });
+
+  // ── Mode toggle ──
+  modeToggle.addEventListener("click", () => {
+    flagMode = !flagMode;
+    updateModeButton();
+  });
+
+  function updateModeButton() {
+    if (flagMode) {
+      modeToggle.textContent = FLAG_MAP[currentFlag] + t('flagMode');
+      modeToggle.classList.add("flag-mode");
+    } else {
+      modeToggle.textContent = t('digMode');
+      modeToggle.classList.remove("flag-mode");
+    }
+  }
+
+  function updateMobileStatus() {
+    if (isTouchDevice && !gameOver) {
+      const mode = flagMode ? (currentLang === 'vi' ? 'C\u1edd' : 'Flag') : (currentLang === 'vi' ? '\u0110\u00e0o' : 'Dig');
+      statusBar.textContent = t('statusMobile').replace('{mode}', mode);
+    }
+  }
+
+  // ══════════════════════════════════════════
+  //  BUILD BOARD
+  // ══════════════════════════════════════════
+
+  function newGame() {
+    const preset = PRESETS[diffSelect.value];
+    cols = preset.cols; rows = preset.rows; mineCount = preset.mines;
+    board = []; revealed = 0; flagged = 0;
+    gameOver = null; firstClick = true;
+    undoAvailable = true; undoSnapshot = null;
+    stopTimer(); seconds = 0; timerEl.textContent = pad3(0);
+    setFace("normal");
+    updateMineCounter();
+
+    if (isTouchDevice) {
+      updateMobileStatus();
+    } else {
+      statusBar.textContent = t('statusDefault');
+    }
+
+    gridEl.innerHTML = "";
+    for (let r = 0; r < rows; r++) {
+      const rowArr = [];
+      const rowEl = document.createElement("div");
+      rowEl.className = "row";
+      for (let c = 0; c < cols; c++) {
+        const cellObj = { mine: false, count: 0, revealed: false, flagged: false, hit: false, wrongFlag: false, el: null };
+        const cellEl = document.createElement("div");
+        cellEl.className = "cell";
+        cellEl.dataset.r = r;
+        cellEl.dataset.c = c;
+        cellEl.addEventListener("click", (e) => {
+          if (lastInputWasTouch) return;
+          onCellLeftClick(r, c);
+        });
+        cellEl.addEventListener("contextmenu", (e) => {
+          e.preventDefault();
+          if (lastInputWasTouch) return;
+          onCellRightClick(r, c);
+        });
+        cellEl.addEventListener("mousedown", (e) => {
+          if (lastInputWasTouch) return;
+          if (e.button === 0 && !gameOver) setFace("suspense");
+        });
+        cellEl.addEventListener("mouseup", () => {
+          if (lastInputWasTouch) return;
+          if (!gameOver) setFace("normal");
+        });
+        cellEl.addEventListener("mouseleave", () => {
+          if (lastInputWasTouch) return;
+          if (!gameOver) setFace("normal");
+        });
+        cellObj.el = cellEl;
+        rowArr.push(cellObj);
+        rowEl.appendChild(cellEl);
+      }
+      board.push(rowArr);
+      gridEl.appendChild(rowEl);
+    }
+    updateUndoBtn();
+
+    requestAnimationFrame(() => {
+      const gridH = gridEl.offsetHeight + 10;
+      gridViewport.style.height = Math.min(gridH, window.innerHeight * 0.65) + "px";
+      zoomLevel = 1; panX = 0; panY = 0;
+      if (isTouchDevice) { autoFitIfNeeded(); }
+      else { clampPan(); applyTransform(); }
+    });
+  }
+
+  // ══════════════════════════════════════════
+  //  SETTINGS & EVENTS
+  // ══════════════════════════════════════════
+
+  // ── Settings toggle ──
+  settingsToggle.addEventListener("click", () => {
+    settingsPanel.classList.toggle("open");
+    const isOpen = settingsPanel.classList.contains("open");
+    settingsToggle.innerHTML = isOpen ? t('closeSettings') : t('settings');
+  });
+
+  // ── Theme swatches ──
+  document.querySelectorAll(".theme-swatch").forEach(sw => {
+    sw.addEventListener("click", () => {
+      document.querySelectorAll(".theme-swatch").forEach(s => s.classList.remove("active"));
+      sw.classList.add("active");
+      const theme = sw.dataset.theme;
+      document.body.className = theme === "classic" ? "" : `theme-${theme}`;
+      currentTheme = theme;
+      titleIcon.textContent = TITLE_ICONS[theme];
+      localStorage.setItem("ms_theme", theme);
+      updatePreview();
+      setFace(gameOver === "won" ? "win" : gameOver === "lost" ? "lose" : "normal");
+      renderAll();
+    });
+  });
+
+  // ── Bomb style ──
+  bombStyleSel.addEventListener("change", () => {
+    currentBomb = bombStyleSel.value;
+    localStorage.setItem("ms_bomb", currentBomb);
+    updatePreview(); renderAll();
+  });
+
+  // ── Flag style ──
+  flagStyleSel.addEventListener("change", () => {
+    currentFlag = flagStyleSel.value;
+    localStorage.setItem("ms_flag", currentFlag);
+    updatePreview(); updateModeButton(); renderAll();
+  });
+
+  // ── Preview ──
+  function updatePreview() {
+    prevBomb.textContent = BOMB_MAP[currentBomb];
+    prevFlag.textContent = FLAG_MAP[currentFlag];
+    prevFaceNormal.textContent = faces().normal;
+    prevFaceWin.textContent = faces().win;
+    prevFaceLose.textContent = faces().lose;
+  }
+
+  // ── Sound toggle ──
+  const soundToggleEl = document.getElementById("soundToggle");
+  soundToggleEl.addEventListener("click", () => {
+    soundMuted = !soundMuted;
+    soundToggleEl.textContent = soundMuted ? "\u{1F507}" : "\u{1F50A}";
+    soundToggleEl.title = soundMuted ? t('soundOff') : t('soundOn');
+    soundToggleEl.classList.toggle("muted", soundMuted);
+    localStorage.setItem("ms_muted", soundMuted);
+    if (!soundMuted) playSound('reveal');
+  });
+
+  // ── Volume slider ──
+  const volumeSlider = document.getElementById("volumeSlider");
+  const volumeValue = document.getElementById("volumeValue");
+  volumeSlider.addEventListener("input", () => {
+    const val = parseInt(volumeSlider.value);
+    soundVolume = val / 100;
+    volumeValue.textContent = val + "%";
+    localStorage.setItem("ms_volume", val);
+    if (val === 0 && !soundMuted) {
+      soundMuted = true;
+      soundToggleEl.textContent = "\u{1F507}";
+      soundToggleEl.classList.add("muted");
+    } else if (val > 0 && soundMuted) {
+      soundMuted = false;
+      soundToggleEl.textContent = "\u{1F50A}";
+      soundToggleEl.classList.remove("muted");
+    }
+  });
+
+  // ── Difficulty ──
+  diffSelect.addEventListener("change", () => {
+    localStorage.setItem("ms_diff", diffSelect.value);
+    newGame();
+  });
+
+  // ── Face button ──
+  faceBtn.addEventListener("click", newGame);
+
+  // ── Undo button ──
+  undoBtn.addEventListener("click", performUndo);
+
+  // ── Language buttons ──
+  document.querySelectorAll('.lang-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentLang = btn.dataset.lang;
+      localStorage.setItem('ms_lang', currentLang);
+      applyLanguage();
+    });
+  });
+
+  // ── Guide toggle ──
+  guideToggle.addEventListener("click", () => {
+    guideSection.classList.toggle("open");
+    const isOpen = guideSection.classList.contains("open");
+    guideToggle.innerHTML = isOpen ? t('closeGuide') : t('howToPlay');
+  });
+
+  // ══════════════════════════════════════════
+  //  INIT
+  // ══════════════════════════════════════════
+
+  function init() {
+    // Restore saved preferences
+    const savedTheme = localStorage.getItem("ms_theme");
+    if (savedTheme && FACE_SETS[savedTheme]) {
+      currentTheme = savedTheme;
+      document.body.className = savedTheme === "classic" ? "" : `theme-${savedTheme}`;
+      titleIcon.textContent = TITLE_ICONS[savedTheme];
+      document.querySelectorAll(".theme-swatch").forEach(s => {
+        s.classList.toggle("active", s.dataset.theme === savedTheme);
+      });
+    }
+
+    const savedBomb = localStorage.getItem("ms_bomb");
+    if (savedBomb && BOMB_MAP[savedBomb]) { currentBomb = savedBomb; bombStyleSel.value = savedBomb; }
+
+    const savedFlag = localStorage.getItem("ms_flag");
+    if (savedFlag && FLAG_MAP[savedFlag]) { currentFlag = savedFlag; flagStyleSel.value = savedFlag; }
+
+    const savedDiff = localStorage.getItem("ms_diff");
+    if (savedDiff && PRESETS[savedDiff]) diffSelect.value = savedDiff;
+
+    const savedMuted = localStorage.getItem("ms_muted");
+    if (savedMuted === "true") {
+      soundMuted = true;
+      soundToggleEl.textContent = "\u{1F507}";
+      soundToggleEl.classList.add("muted");
+    }
+
+    const savedVolume = localStorage.getItem("ms_volume");
+    if (savedVolume !== null) {
+      const v = parseInt(savedVolume);
+      soundVolume = v / 100;
+      volumeSlider.value = v;
+      volumeValue.textContent = v + "%";
+    }
+
+    // Restore saved language
+    const savedLang = localStorage.getItem('ms_lang');
+    if (savedLang && LANG[savedLang]) {
+      currentLang = savedLang;
+      document.querySelectorAll('.lang-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.lang === savedLang);
+      });
+    }
+
+    updatePreview();
+    detectTouch();
+    newGame();
+    applyLanguage();
+
+    // Show touch hint on first visit
+    if (isTouchDevice) {
+      setTimeout(() => showToast(t('toastHint'), 3000), 500);
+    }
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
