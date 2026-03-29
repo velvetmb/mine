@@ -102,6 +102,20 @@
     letter-spacing: 0.5px;
   }
 
+  /* ── Face Group ── */
+  .face-group {
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .face-status {
+    font-size: 11px; font-weight: 700;
+    color: var(--accent);
+    margin-top: 2px;
+    min-height: 14px;
+    text-align: center;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+  }
+
   /* ── Face Button ── */
   .face-btn {
     width: 36px; height: 36px;
@@ -199,22 +213,24 @@
     display: none;
     width: 100%;
     margin-bottom: 6px;
-    gap: 6px;
     align-items: center;
-    justify-content: center;
-    flex-wrap: wrap;
+    justify-content: space-between;
+    border: 2px solid; border-color: var(--border-dark) var(--border-light) var(--border-light) var(--border-dark);
+    background: var(--window-bg);
+    padding: 5px 8px;
+    transition: background 0.4s, border-color 0.4s;
   }
   .mobile-controls.visible { display: flex; }
 
   .mode-toggle-btn {
-    font-size: 14px; font-weight: 700;
-    padding: 6px 16px;
-    border: 3px solid; border-color: var(--border-light) var(--border-dark) var(--border-dark) var(--border-light);
+    font-size: 13px; font-weight: 700;
+    padding: 5px 12px;
+    border: 2px solid; border-color: var(--border-light) var(--border-dark) var(--border-dark) var(--border-light);
     background: var(--cell-bg); cursor: pointer;
-    border-radius: 4px;
+    border-radius: 3px;
     transition: background 0.2s, border-color 0.2s, transform 0.1s;
-    min-width: 100px;
     text-align: center;
+    flex-shrink: 0;
   }
   .mode-toggle-btn:active { transform: scale(0.96); }
   .mode-toggle-btn.flag-mode {
@@ -225,22 +241,23 @@
 
   .zoom-controls {
     display: none;
-    gap: 4px;
+    gap: 3px;
     align-items: center;
   }
   .zoom-controls.visible { display: flex; }
   .zoom-btn {
-    width: 36px; height: 36px;
-    font-size: 18px; font-weight: 700;
+    width: 32px; height: 32px;
+    font-size: 16px; font-weight: 700;
     border: 2px solid; border-color: var(--border-light) var(--border-dark) var(--border-dark) var(--border-light);
     background: var(--cell-bg); cursor: pointer;
     display: flex; align-items: center; justify-content: center;
-    border-radius: 4px;
+    border-radius: 3px;
   }
   .zoom-btn:active { border-color: var(--border-dark) var(--border-light) var(--border-light) var(--border-dark); }
   .zoom-label {
-    font-size: 12px; font-weight: 600;
-    min-width: 40px; text-align: center;
+    font-size: 11px; font-weight: 600;
+    min-width: 36px; text-align: center;
+    color: var(--status-color);
   }
 
   /* ── Touch hint toast ── */
@@ -304,13 +321,6 @@
   .swatch-sky { background: linear-gradient(135deg, #87ceeb, #4a90d9); }
   .swatch-grass { background: linear-gradient(135deg, #90d47a, #4a8c3f); }
 
-  /* ── Preview row ── */
-  .preview-row {
-    display: flex; align-items: center; gap: 8px; margin-top: 6px;
-    font-size: 12px; color: var(--status-color);
-  }
-  .preview-item { font-size: 18px; }
-
   /* ── Guide Section ── */
   .guide-toggle {
     margin-top: 12px; font-size: 13px; padding: 4px 14px; cursor: pointer;
@@ -355,11 +365,17 @@
 
   /* ── Responsive ── */
   @media (max-width: 600px) {
-    body { padding: 8px; }
+    body { padding: 6px; }
+    .window { padding: 4px; }
     .counter { font-size: 22px; min-width: 48px; }
+    .counter-label { font-size: 9px; }
+    .face-status { font-size: 10px; }
     .guide-section { padding: 12px 14px; font-size: 13px; }
-    .toolbar { gap: 4px; }
+    .toolbar { gap: 3px; }
+    .toolbar label { display: none; }
     .toolbar select, .toolbar button { font-size: 12px; padding: 2px 6px; }
+    .header { padding: 3px 4px; margin-bottom: 4px; }
+    .mobile-controls { padding: 4px 6px; }
   }
 
   /* ═══════════════════════════════════════
@@ -535,12 +551,12 @@
 
   <!-- Mobile Controls -->
   <div class="mobile-controls" id="mobileControls">
-    <button class="mode-toggle-btn" id="modeToggle">&#x1F6E0;&#xFE0F; Dig Mode</button>
+    <button class="mode-toggle-btn" id="modeToggle">&#x1F6E0;&#xFE0F; Dig</button>
     <div class="zoom-controls" id="zoomControls">
-      <button class="zoom-btn" id="zoomOut" title="Zoom out">&#x2212;</button>
+      <button class="zoom-btn" id="zoomOut">&#x2212;</button>
       <span class="zoom-label" id="zoomLabel">100%</span>
-      <button class="zoom-btn" id="zoomIn" title="Zoom in">+</button>
-      <button class="zoom-btn" id="zoomFit" title="Fit to screen">&#x2922;</button>
+      <button class="zoom-btn" id="zoomIn">+</button>
+      <button class="zoom-btn" id="zoomFit">&#x2922;</button>
     </div>
   </div>
 
@@ -558,32 +574,6 @@
       </div>
     </div>
 
-    <div class="settings-row">
-      <label for="bombStyle">Bomb style:</label>
-      <select id="bombStyle">
-        <option value="bomb">&#x1F4A3; Classic Bomb</option>
-        <option value="skull">&#x1F480; Skull</option>
-        <option value="fire">&#x1F525; Fire</option>
-        <option value="spider">&#x1F577;&#xFE0F; Spider</option>
-        <option value="ghost">&#x1F47B; Ghost</option>
-        <option value="mushroom">&#x1F344; Mushroom</option>
-        <option value="cactus">&#x1F335; Cactus</option>
-        <option value="volcano">&#x1F30B; Volcano</option>
-      </select>
-    </div>
-
-    <div class="settings-row">
-      <label for="flagStyle">Flag style:</label>
-      <select id="flagStyle">
-        <option value="flag">&#x1F6A9; Red Flag</option>
-        <option value="pin">&#x1F4CC; Pin</option>
-        <option value="warning">&#x26A0;&#xFE0F; Warning</option>
-        <option value="eye">&#x1F441;&#xFE0F; Eye</option>
-        <option value="star">&#x2B50; Star</option>
-        <option value="shield">&#x1F6E1;&#xFE0F; Shield</option>
-      </select>
-    </div>
-
     <div class="volume-row">
       <label for="volumeSlider">Volume:</label>
       <input type="range" class="volume-slider" id="volumeSlider" min="0" max="100" value="60">
@@ -598,14 +588,6 @@
       </div>
     </div>
 
-    <div class="preview-row">
-      <span id="previewLabel">Preview:</span>
-      <span class="preview-item" id="prevBomb">&#x1F4A3;</span>
-      <span class="preview-item" id="prevFlag">&#x1F6A9;</span>
-      <span class="preview-item" id="prevFaceNormal">&#x1F642;</span>
-      <span class="preview-item" id="prevFaceWin">&#x1F60E;</span>
-      <span class="preview-item" id="prevFaceLose">&#x1F635;</span>
-    </div>
   </div>
 
   <!-- Header -->
@@ -614,7 +596,10 @@
       <div class="counter" id="mineCounter">000</div>
       <div class="counter-label" id="mineLabel">&#x1F4A3; Mines</div>
     </div>
-    <button class="face-btn" id="faceBtn">&#x1F642;</button>
+    <div class="face-group">
+      <button class="face-btn" id="faceBtn">&#x1F642;</button>
+      <div class="face-status" id="faceStatus"></div>
+    </div>
     <div class="counter-group">
       <div class="counter" id="timer">000</div>
       <div class="counter-label" id="timerLabel">&#x23F1; Time</div>
@@ -738,6 +723,12 @@
   const TITLE_ICONS = {
     classic: "\u{1F4A3}", zen: "\u{1F3AF}", sky: "\u{2601}\uFE0F", grass: "\u{1F331}",
   };
+  const THEME_STYLES = {
+    classic: { bomb: "bomb",    flag: "flag" },
+    zen:     { bomb: "mushroom", flag: "pin" },
+    sky:     { bomb: "ghost",   flag: "star" },
+    grass:   { bomb: "cactus",  flag: "shield" },
+  };
 
   // ════════════════════════════════════════
   //  INTERNATIONALIZATION (i18n)
@@ -763,8 +754,8 @@
       preview: 'Preview:',
       howToPlay: '\u{1F4D6} How to Play',
       closeGuide: '\u{1F4D6} Close Guide',
-      digMode: '\u{1F6E0}\uFE0F Dig Mode',
-      flagMode: ' Flag Mode',
+      digMode: '\u{1F6E0}\uFE0F Dig',
+      flagMode: ' Flag',
       statusDefault: 'Left-click to reveal \u00b7 Right-click to flag \u00b7 You have 1 undo per game',
       statusMobile: '{mode} mode \u00b7 Long-press to flag \u00b7 Pinch to zoom \u00b7 1 undo',
       statusLose: 'Game over! Click the face to play again.',
@@ -773,6 +764,10 @@
       toastHint: 'Tap to dig \u00b7 Long-press to flag \u00b7 Pinch to zoom',
       minesLabel: '\u{1F4A3} Mines',
       timeLabel: '\u23F1 Time',
+      faceReady: 'Ready!',
+      facePlaying: 'Good luck!',
+      faceWin: 'Congratulations!',
+      faceLose: 'Boom!',
       soundOn: 'Sound on (click to mute)',
       soundOff: 'Sound off (click to unmute)',
       // Bomb options
@@ -847,8 +842,8 @@
       preview: 'Xem tr\u01b0\u1edbc:',
       howToPlay: '\u{1F4D6} H\u01b0\u1edbng d\u1eabn ch\u01a1i',
       closeGuide: '\u{1F4D6} \u0110\u00f3ng h\u01b0\u1edbng d\u1eabn',
-      digMode: '\u{1F6E0}\uFE0F Ch\u1ebf \u0111\u1ed9 \u0110\u00e0o',
-      flagMode: ' Ch\u1ebf \u0111\u1ed9 C\u1edd',
+      digMode: '\u{1F6E0}\uFE0F \u0110\u00e0o',
+      flagMode: ' C\u1edd',
       statusDefault: 'Nh\u1ea5p chu\u1ed9t tr\u00e1i \u0111\u1ec3 m\u1edf \u00f4 \u00b7 Nh\u1ea5p chu\u1ed9t ph\u1ea3i \u0111\u1ec3 c\u1eafm c\u1edd \u00b7 B\u1ea1n c\u00f3 1 l\u1ea7n ho\u00e0n t\u00e1c',
       statusMobile: 'Ch\u1ebf \u0111\u1ed9 {mode} \u00b7 Gi\u1eef l\u00e2u \u0111\u1ec3 c\u1eafm c\u1edd \u00b7 Ch\u1ea1m 2 ng\u00f3n \u0111\u1ec3 ph\u00f3ng to \u00b7 1 ho\u00e0n t\u00e1c',
       statusLose: 'Thua r\u1ed3i! Nh\u1ea5p m\u1eb7t c\u01b0\u1eddi \u0111\u1ec3 ch\u01a1i l\u1ea1i.',
@@ -857,6 +852,10 @@
       toastHint: 'Ch\u1ea1m \u0111\u1ec3 \u0111\u00e0o \u00b7 Gi\u1eef l\u00e2u \u0111\u1ec3 c\u1eafm c\u1edd \u00b7 Ch\u1ea1m 2 ng\u00f3n \u0111\u1ec3 ph\u00f3ng to',
       minesLabel: '\u{1F4A3} M\u00ecn',
       timeLabel: '\u23F1 Th\u1eddi gian',
+      faceReady: 'S\u1eb5n s\u00e0ng!',
+      facePlaying: 'Ch\u00fac may m\u1eafn!',
+      faceWin: 'Ch\u00fac m\u1eebng!',
+      faceLose: 'B\u00f9m!',
       soundOn: 'B\u1eadt \u00e2m thanh (nh\u1ea5p \u0111\u1ec3 t\u1eaft)',
       soundOff: 'T\u1eaft \u00e2m thanh (nh\u1ea5p \u0111\u1ec3 b\u1eadt)',
       bombClassic: '\u{1F4A3} Bom', bombSkull: '\u{1F480} \u0110\u1ea7u l\u00e2u',
@@ -931,32 +930,24 @@
     settingsToggle.innerHTML = isSettingsOpen ? t('closeSettings') : t('settings');
     // Settings panel labels
     settingsPanel.querySelector('h3').innerHTML = t('settings');
-    const rows = settingsPanel.querySelectorAll('.settings-row > label');
-    rows[0].textContent = t('theme');
-    rows[1].textContent = t('bombStyle');
-    rows[2].textContent = t('flagStyle');
+    settingsPanel.querySelector('.settings-row > label').textContent = t('theme');
     // Volume label
     settingsPanel.querySelector('.volume-row label').textContent = t('volume');
     // Language label
     settingsPanel.querySelector('.lang-row > label').textContent = t('language');
-    // Preview label
-    document.getElementById('previewLabel').textContent = t('preview');
     // Theme swatch labels
     document.querySelector('[data-theme="classic"]').textContent = t('thClassic');
     document.querySelector('[data-theme="zen"]').textContent = t('thZen');
     document.querySelector('[data-theme="sky"]').textContent = t('thSky');
     document.querySelector('[data-theme="grass"]').textContent = t('thGrass');
-    // Bomb options
-    const bOpts = bombStyleSel.options;
-    const bKeys = ['bombClassic','bombSkull','bombFire','bombSpider','bombGhost','bombMushroom','bombCactus','bombVolcano'];
-    for (let i = 0; i < bOpts.length && i < bKeys.length; i++) bOpts[i].textContent = t(bKeys[i]);
-    // Flag options
-    const fOpts = flagStyleSel.options;
-    const fKeys = ['flagRed','flagPin','flagWarning','flagEye','flagStar','flagShield'];
-    for (let i = 0; i < fOpts.length && i < fKeys.length; i++) fOpts[i].textContent = t(fKeys[i]);
     // Counter labels
     document.getElementById('mineLabel').innerHTML = t('minesLabel');
     document.getElementById('timerLabel').innerHTML = t('timeLabel');
+    // Face status
+    if (gameOver === 'won') faceStatus.textContent = t('faceWin');
+    else if (gameOver === 'lost') faceStatus.textContent = t('faceLose');
+    else if (firstClick) faceStatus.textContent = t('faceReady');
+    else faceStatus.textContent = t('facePlaying');
     // Sound toggle
     soundToggleEl.title = soundMuted ? t('soundOff') : t('soundOn');
     // Mode toggle
@@ -1059,48 +1050,93 @@
   const THEME_SOUNDS = {
     classic: {
       reveal(ctx) {
+        // Punchy click — short bass thump + bright snap
         const osc = ctx.createOscillator();
-        const g = createGain(ctx, 0.15);
+        const g = createGain(ctx, 0.25);
         osc.type = 'square';
-        osc.frequency.setValueAtTime(800, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(400, ctx.currentTime + 0.04);
-        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.06);
-        osc.connect(g); osc.start(); osc.stop(ctx.currentTime + 0.06);
+        osc.frequency.setValueAtTime(1000, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(300, ctx.currentTime + 0.05);
+        g.gain.setValueAtTime(0.25 * soundVolume, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.08);
+        osc.connect(g); osc.start(); osc.stop(ctx.currentTime + 0.08);
+        // Sub thump
+        const sub = ctx.createOscillator();
+        const g2 = createGain(ctx, 0.18);
+        sub.type = 'sine';
+        sub.frequency.setValueAtTime(150, ctx.currentTime);
+        sub.frequency.exponentialRampToValueAtTime(80, ctx.currentTime + 0.06);
+        g2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.07);
+        sub.connect(g2); sub.start(); sub.stop(ctx.currentTime + 0.07);
+      },
+      chord(ctx) {
+        const notes = [800, 1000];
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const g = createGain(ctx, 0.2);
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.04);
+          osc.frequency.exponentialRampToValueAtTime(freq * 0.5, ctx.currentTime + i * 0.04 + 0.06);
+          g.gain.setValueAtTime(0.2 * soundVolume, ctx.currentTime + i * 0.04);
+          g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.04 + 0.1);
+          osc.connect(g); osc.start(ctx.currentTime + i * 0.04); osc.stop(ctx.currentTime + i * 0.04 + 0.1);
+        });
+      },
+      firstClick(ctx) {
+        const notes = [660, 880];
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const g = createGain(ctx, 0.22);
+          osc.type = 'square';
+          osc.frequency.value = freq;
+          g.gain.setValueAtTime(0.22 * soundVolume, ctx.currentTime + i * 0.08);
+          g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.08 + 0.15);
+          osc.connect(g); osc.start(ctx.currentTime + i * 0.08); osc.stop(ctx.currentTime + i * 0.08 + 0.15);
+        });
       },
       flag(ctx) {
+        // Retro arcade flag plant — sharp rising 8-bit blip
         const osc = ctx.createOscillator();
-        const g = createGain(ctx, 0.18);
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(600, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(1200, ctx.currentTime + 0.06);
-        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.08);
-        osc.connect(g); osc.start(); osc.stop(ctx.currentTime + 0.08);
+        const g = createGain(ctx, 0.22);
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(400, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1200, ctx.currentTime + 0.04);
+        osc.frequency.setValueAtTime(1400, ctx.currentTime + 0.05);
+        g.gain.setValueAtTime(0.22 * soundVolume, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.1);
+        osc.connect(g); osc.start(); osc.stop(ctx.currentTime + 0.1);
       },
       unflag(ctx) {
+        // Retro arcade flag remove — descending 8-bit boop
         const osc = ctx.createOscillator();
-        const g = createGain(ctx, 0.12);
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(500, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(300, ctx.currentTime + 0.06);
-        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.08);
-        osc.connect(g); osc.start(); osc.stop(ctx.currentTime + 0.08);
+        const g = createGain(ctx, 0.18);
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(1000, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(200, ctx.currentTime + 0.08);
+        g.gain.setValueAtTime(0.18 * soundVolume, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.1);
+        osc.connect(g); osc.start(); osc.stop(ctx.currentTime + 0.1);
       },
       lose(ctx) {
-        const bufferSize = ctx.sampleRate * 0.6;
+        // Retro game over — descending buzz + static explosion
+        const osc = ctx.createOscillator();
+        const g = createGain(ctx, 0.3);
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(300, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(40, ctx.currentTime + 0.6);
+        g.gain.setValueAtTime(0.3 * soundVolume, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.7);
+        osc.connect(g); osc.start(); osc.stop(ctx.currentTime + 0.7);
+        // Static burst
+        const bufferSize = ctx.sampleRate * 0.5;
         const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
         const data = buffer.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.15));
+        for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.12));
         const noise = ctx.createBufferSource();
         noise.buffer = buffer;
-        const g = createGain(ctx, 0.35);
-        noise.connect(g); noise.start();
-        const osc = ctx.createOscillator();
-        const g2 = createGain(ctx, 0.3);
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(80, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(30, ctx.currentTime + 0.5);
-        g2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
-        osc.connect(g2); osc.start(); osc.stop(ctx.currentTime + 0.5);
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass'; filter.frequency.value = 600;
+        const gn = createGain(ctx, 0.3);
+        noise.connect(filter); filter.connect(gn); noise.start();
       },
       win(ctx) {
         const notes = [523, 659, 784, 1047];
@@ -1126,53 +1162,111 @@
     },
     zen: {
       reveal(ctx) {
+        // Wooden knock — hollow tone + soft tap
         const osc = ctx.createOscillator();
-        const g = createGain(ctx, 0.12);
+        const g = createGain(ctx, 0.22);
         osc.type = 'triangle';
-        osc.frequency.setValueAtTime(350, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(150, ctx.currentTime + 0.05);
-        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.08);
-        osc.connect(g); osc.start(); osc.stop(ctx.currentTime + 0.08);
+        osc.frequency.setValueAtTime(500, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(180, ctx.currentTime + 0.06);
+        g.gain.setValueAtTime(0.22 * soundVolume, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.1);
+        osc.connect(g); osc.start(); osc.stop(ctx.currentTime + 0.1);
+        const osc2 = ctx.createOscillator();
+        const g2 = createGain(ctx, 0.12);
+        osc2.type = 'sine';
+        osc2.frequency.value = 280;
+        g2.gain.setValueAtTime(0.12 * soundVolume, ctx.currentTime);
+        g2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.14);
+        osc2.connect(g2); osc2.start(); osc2.stop(ctx.currentTime + 0.14);
+      },
+      chord(ctx) {
+        const osc = ctx.createOscillator();
+        const g = createGain(ctx, 0.18);
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(600, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(300, ctx.currentTime + 0.12);
+        g.gain.setValueAtTime(0.18 * soundVolume, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+        osc.connect(g); osc.start(); osc.stop(ctx.currentTime + 0.18);
+        const osc2 = ctx.createOscillator();
+        const g2 = createGain(ctx, 0.1);
+        osc2.type = 'triangle';
+        osc2.frequency.value = 400;
+        g2.gain.setValueAtTime(0.1 * soundVolume, ctx.currentTime + 0.06);
+        g2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
+        osc2.connect(g2); osc2.start(ctx.currentTime + 0.06); osc2.stop(ctx.currentTime + 0.2);
+      },
+      firstClick(ctx) {
+        // Zen bowl chime
+        const osc = ctx.createOscillator();
+        const g = createGain(ctx, 0.2);
+        osc.type = 'sine';
+        osc.frequency.value = 528;
+        g.gain.setValueAtTime(0.2 * soundVolume, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+        osc.connect(g); osc.start(); osc.stop(ctx.currentTime + 0.5);
+      },
+      flag(ctx) {
+        // Bamboo stick tap — two quick hollow knocks
+        const freqs = [800, 600];
+        freqs.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const g = createGain(ctx, 0.2);
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.06);
+          osc.frequency.exponentialRampToValueAtTime(freq * 0.4, ctx.currentTime + i * 0.06 + 0.05);
+          g.gain.setValueAtTime(0.2 * soundVolume, ctx.currentTime + i * 0.06);
+          g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.06 + 0.08);
+          osc.connect(g); osc.start(ctx.currentTime + i * 0.06); osc.stop(ctx.currentTime + i * 0.06 + 0.08);
+        });
+      },
+      unflag(ctx) {
+        // Soft bell release — gentle descending ring
+        const osc = ctx.createOscillator();
+        const g = createGain(ctx, 0.15);
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(660, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(330, ctx.currentTime + 0.15);
+        g.gain.setValueAtTime(0.15 * soundVolume, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
+        osc.connect(g); osc.start(); osc.stop(ctx.currentTime + 0.2);
+        // Harmonic overtone
         const osc2 = ctx.createOscillator();
         const g2 = createGain(ctx, 0.06);
         osc2.type = 'sine';
-        osc2.frequency.value = 220;
-        g2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
-        osc2.connect(g2); osc2.start(); osc2.stop(ctx.currentTime + 0.12);
-      },
-      flag(ctx) {
-        const osc = ctx.createOscillator();
-        const g = createGain(ctx, 0.18);
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(800, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(300, ctx.currentTime + 0.04);
-        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.1);
-        osc.connect(g); osc.start(); osc.stop(ctx.currentTime + 0.1);
-      },
-      unflag(ctx) {
-        const osc = ctx.createOscillator();
-        const g = createGain(ctx, 0.1);
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(400, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(200, ctx.currentTime + 0.08);
-        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.1);
-        osc.connect(g); osc.start(); osc.stop(ctx.currentTime + 0.1);
+        osc2.frequency.value = 990;
+        g2.gain.setValueAtTime(0.06 * soundVolume, ctx.currentTime);
+        g2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.15);
+        osc2.connect(g2); osc2.start(); osc2.stop(ctx.currentTime + 0.15);
       },
       lose(ctx) {
+        // Temple gong crash — deep resonant bowl struck hard
         const osc = ctx.createOscillator();
-        const g = createGain(ctx, 0.3);
+        const g = createGain(ctx, 0.35);
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(90, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(50, ctx.currentTime + 1.2);
-        g.gain.setValueAtTime(0.3 * soundVolume, ctx.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.2);
-        osc.connect(g); osc.start(); osc.stop(ctx.currentTime + 1.2);
+        osc.frequency.setValueAtTime(110, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(65, ctx.currentTime + 1.5);
+        g.gain.setValueAtTime(0.35 * soundVolume, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.5);
+        osc.connect(g); osc.start(); osc.stop(ctx.currentTime + 1.5);
+        // Harmonic shimmer
         const osc2 = ctx.createOscillator();
-        const g2 = createGain(ctx, 0.08);
+        const g2 = createGain(ctx, 0.12);
         osc2.type = 'sine';
-        osc2.frequency.value = 180;
-        g2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.8);
-        osc2.connect(g2); osc2.start(); osc2.stop(ctx.currentTime + 0.8);
+        osc2.frequency.setValueAtTime(220, ctx.currentTime);
+        osc2.frequency.exponentialRampToValueAtTime(130, ctx.currentTime + 1.0);
+        g2.gain.setValueAtTime(0.12 * soundVolume, ctx.currentTime);
+        g2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.0);
+        osc2.connect(g2); osc2.start(); osc2.stop(ctx.currentTime + 1.0);
+        // Wooden crack
+        const osc3 = ctx.createOscillator();
+        const g3 = createGain(ctx, 0.2);
+        osc3.type = 'triangle';
+        osc3.frequency.setValueAtTime(400, ctx.currentTime);
+        osc3.frequency.exponentialRampToValueAtTime(80, ctx.currentTime + 0.08);
+        g3.gain.setValueAtTime(0.2 * soundVolume, ctx.currentTime);
+        g3.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.1);
+        osc3.connect(g3); osc3.start(); osc3.stop(ctx.currentTime + 0.1);
       },
       win(ctx) {
         const notes = [392, 523, 659, 784, 659, 784];
@@ -1198,56 +1292,118 @@
     },
     sky: {
       reveal(ctx) {
+        // Airy pop — bright descending tone + breathy noise
         const osc = ctx.createOscillator();
-        const g = createGain(ctx, 0.14);
+        const g = createGain(ctx, 0.22);
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(1200, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(400, ctx.currentTime + 0.06);
+        osc.frequency.setValueAtTime(1400, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(500, ctx.currentTime + 0.07);
+        g.gain.setValueAtTime(0.22 * soundVolume, ctx.currentTime);
         g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.1);
         osc.connect(g); osc.start(); osc.stop(ctx.currentTime + 0.1);
+        const bufferSize = ctx.sampleRate * 0.05;
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.015));
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'highpass'; filter.frequency.value = 3000;
+        const gn = createGain(ctx, 0.1);
+        noise.connect(filter); filter.connect(gn); noise.start();
       },
-      flag(ctx) {
-        const freqs = [1318, 1568];
-        freqs.forEach((freq, i) => {
+      chord(ctx) {
+        const notes = [1000, 1300, 1500];
+        notes.forEach((freq, i) => {
           const osc = ctx.createOscillator();
-          const g = createGain(ctx, 0.1);
+          const g = createGain(ctx, 0.12);
           osc.type = 'sine';
           osc.frequency.value = freq;
-          g.gain.setValueAtTime(0.1 * soundVolume, ctx.currentTime + i * 0.04);
-          g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.04 + 0.2);
-          osc.connect(g); osc.start(ctx.currentTime + i * 0.04); osc.stop(ctx.currentTime + i * 0.04 + 0.2);
+          g.gain.setValueAtTime(0.12 * soundVolume, ctx.currentTime + i * 0.03);
+          g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.03 + 0.15);
+          osc.connect(g); osc.start(ctx.currentTime + i * 0.03); osc.stop(ctx.currentTime + i * 0.03 + 0.15);
+        });
+      },
+      firstClick(ctx) {
+        // Ascending wind chime
+        const notes = [800, 1000, 1200];
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const g = createGain(ctx, 0.15);
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          g.gain.setValueAtTime(0.15 * soundVolume, ctx.currentTime + i * 0.07);
+          g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.07 + 0.2);
+          osc.connect(g); osc.start(ctx.currentTime + i * 0.07); osc.stop(ctx.currentTime + i * 0.07 + 0.2);
+        });
+      },
+      flag(ctx) {
+        // Wind chime ping — bright ascending sparkle
+        const notes = [1200, 1600, 2000];
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const g = createGain(ctx, 0.12);
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          g.gain.setValueAtTime(0.12 * soundVolume, ctx.currentTime + i * 0.03);
+          g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.03 + 0.18);
+          osc.connect(g); osc.start(ctx.currentTime + i * 0.03); osc.stop(ctx.currentTime + i * 0.03 + 0.18);
         });
       },
       unflag(ctx) {
-        const bufferSize = ctx.sampleRate * 0.12;
+        // Breeze whoosh — soft descending air
+        const bufferSize = ctx.sampleRate * 0.15;
         const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
         const data = buffer.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.04));
+        for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.06));
         const noise = ctx.createBufferSource();
         noise.buffer = buffer;
         const filter = ctx.createBiquadFilter();
-        filter.type = 'bandpass'; filter.frequency.value = 2000; filter.Q.value = 0.5;
-        const g = createGain(ctx, 0.1);
+        filter.type = 'bandpass'; filter.frequency.value = 3000; filter.Q.value = 0.3;
+        const g = createGain(ctx, 0.15);
         noise.connect(filter); filter.connect(g); noise.start();
+        // Soft descending tone
+        const osc = ctx.createOscillator();
+        const g2 = createGain(ctx, 0.08);
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(800, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(300, ctx.currentTime + 0.12);
+        g2.gain.setValueAtTime(0.08 * soundVolume, ctx.currentTime);
+        g2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.15);
+        osc.connect(g2); osc.start(); osc.stop(ctx.currentTime + 0.15);
       },
       lose(ctx) {
-        const bufferSize = ctx.sampleRate * 0.8;
+        // Thunder crash — rumbling low noise + lightning crack
+        // Lightning crack
+        const bufferSize = ctx.sampleRate * 0.08;
         const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
         const data = buffer.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.25));
-        const noise = ctx.createBufferSource();
-        noise.buffer = buffer;
+        for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.02));
+        const crack = ctx.createBufferSource();
+        crack.buffer = buffer;
+        const gCrack = createGain(ctx, 0.4);
+        crack.connect(gCrack); crack.start();
+        // Thunder rumble
+        const rumbleSize = ctx.sampleRate * 1.2;
+        const rumbleBuf = ctx.createBuffer(1, rumbleSize, ctx.sampleRate);
+        const rumbleData = rumbleBuf.getChannelData(0);
+        for (let i = 0; i < rumbleSize; i++) rumbleData[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.4));
+        const rumble = ctx.createBufferSource();
+        rumble.buffer = rumbleBuf;
         const filter = ctx.createBiquadFilter();
-        filter.type = 'lowpass'; filter.frequency.value = 400;
-        const g = createGain(ctx, 0.35);
-        noise.connect(filter); filter.connect(g); noise.start();
+        filter.type = 'lowpass'; filter.frequency.value = 200;
+        const gRumble = createGain(ctx, 0.3);
+        rumble.connect(filter); filter.connect(gRumble);
+        rumble.start(ctx.currentTime + 0.05);
+        // Deep bass hit
         const osc = ctx.createOscillator();
-        const g2 = createGain(ctx, 0.2);
+        const g2 = createGain(ctx, 0.25);
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(60, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(25, ctx.currentTime + 0.7);
-        g2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.7);
-        osc.connect(g2); osc.start(); osc.stop(ctx.currentTime + 0.7);
+        osc.frequency.setValueAtTime(80, ctx.currentTime + 0.05);
+        osc.frequency.exponentialRampToValueAtTime(20, ctx.currentTime + 0.8);
+        g2.gain.setValueAtTime(0.25 * soundVolume, ctx.currentTime + 0.05);
+        g2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.8);
+        osc.connect(g2); osc.start(ctx.currentTime + 0.05); osc.stop(ctx.currentTime + 0.8);
       },
       win(ctx) {
         const notes = [523, 659, 784, 1047, 1319, 1568];
@@ -1274,7 +1430,8 @@
     },
     grass: {
       reveal(ctx) {
-        const bufferSize = ctx.sampleRate * 0.06;
+        // Earthy pop — rustle snap + warm tone
+        const bufferSize = ctx.sampleRate * 0.07;
         const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
         const data = buffer.getChannelData(0);
         for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.02));
@@ -1282,51 +1439,118 @@
         noise.buffer = buffer;
         const filter = ctx.createBiquadFilter();
         filter.type = 'bandpass'; filter.frequency.value = 3000; filter.Q.value = 1;
-        const g = createGain(ctx, 0.15);
+        const g = createGain(ctx, 0.2);
         noise.connect(filter); filter.connect(g); noise.start();
         const osc = ctx.createOscillator();
-        const g2 = createGain(ctx, 0.06);
-        osc.type = 'triangle';
-        osc.frequency.value = 440;
-        g2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.06);
-        osc.connect(g2); osc.start(); osc.stop(ctx.currentTime + 0.06);
-      },
-      flag(ctx) {
-        const osc = ctx.createOscillator();
-        const g = createGain(ctx, 0.2);
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(1500, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(200, ctx.currentTime + 0.03);
-        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.05);
-        osc.connect(g); osc.start(); osc.stop(ctx.currentTime + 0.05);
-      },
-      unflag(ctx) {
-        const osc = ctx.createOscillator();
-        const g = createGain(ctx, 0.1);
+        const g2 = createGain(ctx, 0.18);
         osc.type = 'triangle';
         osc.frequency.setValueAtTime(600, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(300, ctx.currentTime + 0.08);
-        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.1);
-        osc.connect(g); osc.start(); osc.stop(ctx.currentTime + 0.1);
+        osc.frequency.exponentialRampToValueAtTime(250, ctx.currentTime + 0.06);
+        g2.gain.setValueAtTime(0.18 * soundVolume, ctx.currentTime);
+        g2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.09);
+        osc.connect(g2); osc.start(); osc.stop(ctx.currentTime + 0.09);
       },
-      lose(ctx) {
+      chord(ctx) {
+        // Double chirp
+        const chirps = [{ f: 1000, t: 0 }, { f: 1300, t: 0.05 }];
+        chirps.forEach(({ f, t }) => {
+          const osc = ctx.createOscillator();
+          const g = createGain(ctx, 0.15);
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, ctx.currentTime + t);
+          osc.frequency.exponentialRampToValueAtTime(f * 0.6, ctx.currentTime + t + 0.07);
+          g.gain.setValueAtTime(0.15 * soundVolume, ctx.currentTime + t);
+          g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + 0.1);
+          osc.connect(g); osc.start(ctx.currentTime + t); osc.stop(ctx.currentTime + t + 0.1);
+        });
+      },
+      firstClick(ctx) {
+        // Bird chirp start
         const osc = ctx.createOscillator();
-        const g = createGain(ctx, 0.3);
+        const g = createGain(ctx, 0.18);
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(70, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(20, ctx.currentTime + 0.8);
-        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.8);
-        osc.connect(g); osc.start(); osc.stop(ctx.currentTime + 0.8);
-        const bufferSize = ctx.sampleRate * 0.4;
+        osc.frequency.setValueAtTime(1200, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1800, ctx.currentTime + 0.06);
+        osc.frequency.exponentialRampToValueAtTime(1400, ctx.currentTime + 0.12);
+        g.gain.setValueAtTime(0.18 * soundVolume, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
+        osc.connect(g); osc.start(); osc.stop(ctx.currentTime + 0.2);
+      },
+      flag(ctx) {
+        // Twig snap + leaf rustle — stick planted in ground
+        const osc = ctx.createOscillator();
+        const g = createGain(ctx, 0.22);
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(900, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(200, ctx.currentTime + 0.03);
+        g.gain.setValueAtTime(0.22 * soundVolume, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.05);
+        osc.connect(g); osc.start(); osc.stop(ctx.currentTime + 0.05);
+        // Rustle
+        const bufferSize = ctx.sampleRate * 0.08;
         const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
         const data = buffer.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.12));
+        for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.025));
         const noise = ctx.createBufferSource();
         noise.buffer = buffer;
         const filter = ctx.createBiquadFilter();
-        filter.type = 'lowpass'; filter.frequency.value = 300;
-        const g2 = createGain(ctx, 0.2);
-        noise.connect(filter); filter.connect(g2); noise.start();
+        filter.type = 'highpass'; filter.frequency.value = 4000;
+        const gn = createGain(ctx, 0.12);
+        noise.connect(filter); filter.connect(gn); noise.start(ctx.currentTime + 0.03);
+      },
+      unflag(ctx) {
+        // Grass pull — soft upward whoosh
+        const bufferSize = ctx.sampleRate * 0.1;
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.04));
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass'; filter.frequency.value = 2500; filter.Q.value = 0.5;
+        const g = createGain(ctx, 0.14);
+        noise.connect(filter); filter.connect(g); noise.start();
+        // Soft rising tone
+        const osc = ctx.createOscillator();
+        const g2 = createGain(ctx, 0.08);
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(300, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(600, ctx.currentTime + 0.08);
+        g2.gain.setValueAtTime(0.08 * soundVolume, ctx.currentTime);
+        g2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.1);
+        osc.connect(g2); osc.start(); osc.stop(ctx.currentTime + 0.1);
+      },
+      lose(ctx) {
+        // Ground collapse — deep earthy rumble + dirt cascade
+        const osc = ctx.createOscillator();
+        const g = createGain(ctx, 0.3);
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(80, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(25, ctx.currentTime + 0.8);
+        g.gain.setValueAtTime(0.3 * soundVolume, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.9);
+        osc.connect(g); osc.start(); osc.stop(ctx.currentTime + 0.9);
+        // Dirt/debris cascade
+        const bufferSize = ctx.sampleRate * 0.7;
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.2));
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass'; filter.frequency.setValueAtTime(800, ctx.currentTime);
+        filter.frequency.exponentialRampToValueAtTime(150, ctx.currentTime + 0.6);
+        const gn = createGain(ctx, 0.25);
+        noise.connect(filter); filter.connect(gn); noise.start(ctx.currentTime + 0.05);
+        // Secondary crunch
+        const osc2 = ctx.createOscillator();
+        const g2 = createGain(ctx, 0.15);
+        osc2.type = 'triangle';
+        osc2.frequency.setValueAtTime(200, ctx.currentTime);
+        osc2.frequency.exponentialRampToValueAtTime(50, ctx.currentTime + 0.3);
+        g2.gain.setValueAtTime(0.15 * soundVolume, ctx.currentTime);
+        g2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+        osc2.connect(g2); osc2.start(); osc2.stop(ctx.currentTime + 0.35);
       },
       win(ctx) {
         const chirps = [
@@ -1396,22 +1620,16 @@
   const mineCounterEl = document.getElementById("mineCounter");
   const timerEl       = document.getElementById("timer");
   const faceBtn       = document.getElementById("faceBtn");
+  const faceStatus    = document.getElementById("faceStatus");
   const diffSelect    = document.getElementById("difficulty");
   const undoBtn       = document.getElementById("undoBtn");
   const undoBadge     = document.getElementById("undoBadge");
   const statusBar     = document.getElementById("statusBar");
   const settingsToggle= document.getElementById("settingsToggle");
   const settingsPanel = document.getElementById("settingsPanel");
-  const bombStyleSel  = document.getElementById("bombStyle");
-  const flagStyleSel  = document.getElementById("flagStyle");
   const titleIcon     = document.getElementById("titleIcon");
   const guideToggle   = document.getElementById("guideToggle");
   const guideSection  = document.getElementById("guideSection");
-  const prevBomb      = document.getElementById("prevBomb");
-  const prevFlag      = document.getElementById("prevFlag");
-  const prevFaceNormal= document.getElementById("prevFaceNormal");
-  const prevFaceWin   = document.getElementById("prevFaceWin");
-  const prevFaceLose  = document.getElementById("prevFaceLose");
   const mobileControls= document.getElementById("mobileControls");
   const modeToggle    = document.getElementById("modeToggle");
   const zoomControls  = document.getElementById("zoomControls");
@@ -1560,7 +1778,7 @@
     });
     renderAll();
     if (hitMine) return lose();
-    playSound('reveal');
+    playSound('chord');
     checkWin();
   }
 
@@ -1576,6 +1794,7 @@
       }
     renderAll();
     setFace("lose");
+    faceStatus.textContent = t('faceLose');
     playSound('lose');
     statusBar.textContent = t('statusLose');
     updateUndoBtn();
@@ -1588,6 +1807,7 @@
           if (board[r][c].mine && !board[r][c].flagged) { board[r][c].flagged = true; flagged++; }
       renderAll(); updateMineCounter();
       setFace("win");
+      faceStatus.textContent = t('faceWin');
       playSound('win');
       statusBar.textContent = t('statusWin').replace('{s}', seconds);
     }
@@ -1614,7 +1834,7 @@
     const cell = board[r][c];
     if (cell.flagged) return;
     if (cell.revealed) { chord(r, c); return; }
-    if (firstClick) { firstClick = false; placeMines(r, c); startTimer(); }
+    if (firstClick) { firstClick = false; placeMines(r, c); startTimer(); playSound('firstClick'); faceStatus.textContent = t('facePlaying'); }
     if (undoAvailable) undoSnapshot = takeSnapshot();
     if (cell.mine) { cell.revealed = true; cell.hit = true; renderAll(); return lose(); }
     revealCell(r, c); renderAll(); playSound('reveal'); checkWin(); updateUndoBtn();
@@ -1876,6 +2096,7 @@
     undoAvailable = true; undoSnapshot = null;
     stopTimer(); seconds = 0; timerEl.textContent = pad3(0);
     setFace("normal");
+    faceStatus.textContent = t('faceReady');
     updateMineCounter();
 
     if (isTouchDevice) {
@@ -1953,36 +2174,15 @@
       const theme = sw.dataset.theme;
       document.body.className = theme === "classic" ? "" : `theme-${theme}`;
       currentTheme = theme;
+      currentBomb = THEME_STYLES[theme].bomb;
+      currentFlag = THEME_STYLES[theme].flag;
       titleIcon.textContent = TITLE_ICONS[theme];
       localStorage.setItem("ms_theme", theme);
-      updatePreview();
+      updateModeButton();
       setFace(gameOver === "won" ? "win" : gameOver === "lost" ? "lose" : "normal");
       renderAll();
     });
   });
-
-  // ── Bomb style ──
-  bombStyleSel.addEventListener("change", () => {
-    currentBomb = bombStyleSel.value;
-    localStorage.setItem("ms_bomb", currentBomb);
-    updatePreview(); renderAll();
-  });
-
-  // ── Flag style ──
-  flagStyleSel.addEventListener("change", () => {
-    currentFlag = flagStyleSel.value;
-    localStorage.setItem("ms_flag", currentFlag);
-    updatePreview(); updateModeButton(); renderAll();
-  });
-
-  // ── Preview ──
-  function updatePreview() {
-    prevBomb.textContent = BOMB_MAP[currentBomb];
-    prevFlag.textContent = FLAG_MAP[currentFlag];
-    prevFaceNormal.textContent = faces().normal;
-    prevFaceWin.textContent = faces().win;
-    prevFaceLose.textContent = faces().lose;
-  }
 
   // ── Sound toggle ──
   const soundToggleEl = document.getElementById("soundToggle");
@@ -2060,11 +2260,9 @@
       });
     }
 
-    const savedBomb = localStorage.getItem("ms_bomb");
-    if (savedBomb && BOMB_MAP[savedBomb]) { currentBomb = savedBomb; bombStyleSel.value = savedBomb; }
-
-    const savedFlag = localStorage.getItem("ms_flag");
-    if (savedFlag && FLAG_MAP[savedFlag]) { currentFlag = savedFlag; flagStyleSel.value = savedFlag; }
+    // Set bomb/flag from theme
+    currentBomb = THEME_STYLES[currentTheme].bomb;
+    currentFlag = THEME_STYLES[currentTheme].flag;
 
     const savedDiff = localStorage.getItem("ms_diff");
     if (savedDiff && PRESETS[savedDiff]) diffSelect.value = savedDiff;
@@ -2093,7 +2291,6 @@
       });
     }
 
-    updatePreview();
     detectTouch();
     newGame();
     applyLanguage();
